@@ -23,7 +23,7 @@ from hums.core.trends import TrendStore
 from hums.indicators import dsp
 from hums.ui import theme
 from hums.ui.widgets.asset_view import AssetView
-from hums.ui.widgets.panel_host import ElidedLabel, PanelHost, panel_from_frame
+from hums.ui.widgets.panel_host import ElidedLabel, PanelHost, RButton, panel_from_frame
 from hums.ui.widgets.common import Card, StatusPill, fmt_value
 
 
@@ -34,8 +34,8 @@ def _alpha(color: str, a: int) -> QColor:
 
 
 def _tool(icon, tip, cb, text=""):
-    b = QPushButton(theme.icon(icon), text)
-    b.setToolTip(tip)
+    b = RButton(theme.icon(icon), text)
+    b.setToolTip(f"{text} – {tip}" if text else tip)
     b.setIconSize(QSize(16, 16))
     b.clicked.connect(cb)
     return b
@@ -165,6 +165,7 @@ class SubcomponentTab(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 12, 14, 12)
         root.setSpacing(10)
+        self.setMinimumSize(360, 300)        # explicit: never inflate the main window
 
         # ---------------- header
         head = QHBoxLayout()
@@ -420,6 +421,23 @@ class SubcomponentTab(QWidget):
                                 "rearrange; drop it on another panel to stack them as tabs.", lambda: None, "Panels")
         self.panels_btn.setMenu(h.panels_menu(self))
         self._head.insertWidget(self._head.count() - 1, self.panels_btn)
+        # narrow windows: one "Actions" menu instead of eight buttons
+        am = QMenu(self)
+        for icon, text, fn in (("plus", "Add indicator…", lambda: self.request_add_indicator.emit(self.sub.id)),
+                               ("brain", "Add model…", lambda: self.request_add_model.emit(self.sub.id)),
+                               ("bolt", "Suggest indicators…", lambda: self.request_suggest.emit(self.sub.id)),
+                               ("gauge", "Baseline thresholds…", lambda: self.request_baseline.emit(self.sub.id)),
+                               ("cpu", "Kinematics (bearings & gears)…", lambda: self.request_kinematics.emit(self.sub.id)),
+                               ("settings", "Configure subcomponent…", lambda: self.request_edit.emit(self.sub.id))):
+            am.addAction(theme.icon(icon), text, fn)
+        am.addSeparator()
+        pm2 = am.addMenu(theme.icon("image"), "Picture")
+        pm2.addActions(self.pic_btn.menu().actions())
+        am.addMenu(h.panels_menu(self)).setIcon(theme.icon("panels"))
+        self.actions_btn = _tool("settings", "All actions for this subcomponent", lambda: None, "Actions")
+        self.actions_btn.setMenu(am)
+        self.actions_btn.hide()
+        self._head.addWidget(self.actions_btn)
 
     # ================================================================== config
     def rebuild(self):
@@ -565,6 +583,21 @@ class SubcomponentTab(QWidget):
         self.refresh_trend()
 
     # ================================================================== live updates
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        # toolbar collapses to icons on narrow windows instead of forcing the window wider
+        width = self.width()
+        compact = width < 1380
+        narrow = width < 980
+        for i in range(self._head.count()):
+            w = self._head.itemAt(i).widget()
+            if isinstance(w, RButton) and w is not getattr(self, "actions_btn", None):
+                w.set_compact(compact)
+                w.setVisible(not narrow)
+        if hasattr(self, "actions_btn"):
+            self.actions_btn.setVisible(narrow)
+        self.rpm_lbl.setVisible(width >= 760)
+
     # ================================================================== picture
     def _rebuild_picture(self):
         s = self.sub

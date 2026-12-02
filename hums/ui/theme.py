@@ -103,6 +103,7 @@ QToolTip {{ background: {SURFACE_3}; color: {TEXT}; border: 1px solid {BORDER}; 
 QFrame#Header {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {HEADER_A}, stop:1 {HEADER_B});
                  border-bottom: 1px solid {BORDER}; }}
 QFrame#VSep {{ background: {BORDER}; }}
+QToolBar#HeaderBar {{ background: transparent; border: none; padding: 0; spacing: 0; }}
 QLabel#AppTitle {{ font-size: 15pt; font-weight: 600; background: transparent; }}
 QLabel#AppSubtitle {{ color: {MUTED}; font-size: 9pt; background: transparent; }}
 QLabel#Muted, QLabel[muted="true"] {{ color: {MUTED}; background: transparent; }}
@@ -374,7 +375,7 @@ class TimeAxis(pg.DateAxisItem):
                 out.append(_t.strftime("%d %b", lt))
             elif spacing >= 3600:
                 out.append(_t.strftime("%d %b %H:%M", lt))
-            elif spacing >= 1:
+            elif spacing >= 1 or abs(v - round(v)) < 1e-6:
                 out.append(_t.strftime("%H:%M:%S", lt))
             else:
                 out.append(_t.strftime("%H:%M:%S", lt) + f".{int(round((v % 1) * 10)) % 10}")
