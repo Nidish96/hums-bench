@@ -37,7 +37,7 @@ def demo_project() -> ProjectState:
                  resonance=3500), **accel),
         _ch("CMB_DYN_P", dyn, "cDAQ1Mod2/ai0", "iepe", "pressure", "psi",
             dict(profile="dynamic_pressure", level=0.1, noise=0.03, fault="combustion", tone_hz=220),
-            min_val=-5, max_val=5, sensitivity=100.0, scale=10.0),
+            min_val=-5, max_val=5, sensitivity=100.0),
         _ch("CMP_P_IN", proc, "cDAQ1Mod3/ai0", "current", "pressure", "bar",
             dict(profile="pressure", level=1.01, noise=0.002), scale=125.0, offset=0.5, **ma),
         _ch("CMP_P_OUT", proc, "cDAQ1Mod3/ai1", "current", "pressure", "bar",

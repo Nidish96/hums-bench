@@ -25,10 +25,12 @@ class AcquisitionBackend:
     name = "base"
 
     def __init__(self, project: ProjectState, hub: DataHub,
-                 on_error: Optional[Callable[[str], None]] = None):
+                 on_error: Optional[Callable[[str], None]] = None,
+                 on_info: Optional[Callable[[str], None]] = None):
         self.project = project
         self.hub = hub
         self.on_error = on_error or (lambda msg: None)
+        self.on_info = on_info or (lambda msg: None)
         self._threads: List[threading.Thread] = []
         self._stop = threading.Event()
 
@@ -212,9 +214,19 @@ class NIDAQmxBackend(AcquisitionBackend):
                 rate=fs, source=group.clock_source or "",
                 sample_mode=K.AcquisitionType.CONTINUOUS,
                 samps_per_chan=max(int(fs * 10), 10 * n))   # 10 s host buffer
+            # DAQmx coerces the rate to one the module supports (e.g. NI 9234: 51.2 kS/s / n)
+            actual = float(task.timing.samp_clk_rate)
+            if abs(actual - fs) > 1e-6 * fs:
+                self.hub.set_group_fs(group.id, actual)
+                self.on_info(f"{group.name}: requested {fs:g} S/s, device runs at {actual:g} S/s "
+                             f"(set this rate in the task group to avoid the mismatch)")
+                fs = actual
+                n = max(int(fs * group.read_block_s), 1)
             reader = AnalogMultiChannelReader(task.in_stream)
             buf = np.zeros((len(chans), n), dtype=np.float64)
-            scale = np.array([[c.scale] for c in chans])
+            # IEPE (generic) is read in volts: convert with the sensitivity [mV/unit] first
+            sens = np.array([[1000.0 / c.sensitivity if c.kind == "iepe" and c.sensitivity else 1.0] for c in chans])
+            scale = np.array([[c.scale] for c in chans]) * sens
             offset = np.array([[c.offset] for c in chans])
             task.start()
             self.hub.set_t0(group.id, time.time(), 0)
@@ -236,8 +248,8 @@ class NIDAQmxBackend(AcquisitionBackend):
                                  current_excit_source=K.ExcitationSource.INTERNAL,
                                  current_excit_val=c.excitation_current)
         elif c.kind == "iepe":
-            # generic IEPE (dynamic pressure, microphones...): read volts with IEPE
-            # excitation + AC coupling, convert with sensitivity [mV/unit] in software.
+            # generic IEPE (dynamic pressure, microphones...): read volts with IEPE excitation +
+            # AC coupling; run_group converts with the sensitivity [mV/unit] in software.
             ch = ai.add_ai_voltage_chan(c.physical_channel, name_to_assign_to_channel=c.name,
                                         terminal_config=term, min_val=c.min_val, max_val=c.max_val)
             ch.ai_excit_src = K.ExcitationSource.INTERNAL

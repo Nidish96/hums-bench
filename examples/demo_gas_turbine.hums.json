@@ -7,7 +7,7 @@
     "backend": "simulated",
     "groups": [
       {
-        "id": "grp_5a9e0b1d",
+        "id": "grp_a57f4181",
         "name": "Dynamic (NI 9234)",
         "sample_rate": 10240.0,
         "read_block_s": 0.1,
@@ -15,7 +15,7 @@
         "clock_source": ""
       },
       {
-        "id": "grp_f683f344",
+        "id": "grp_b975f849",
         "name": "Process (NI 9203/9215)",
         "sample_rate": 100.0,
         "read_block_s": 0.1,
@@ -23,7 +23,7 @@
         "clock_source": ""
       },
       {
-        "id": "grp_4c1137b6",
+        "id": "grp_33a93bdc",
         "name": "Thermal (NI 9213)",
         "sample_rate": 10.0,
         "read_block_s": 0.2,
@@ -35,9 +35,9 @@
   },
   "channels": [
     {
-      "id": "ch_c5555e5f",
+      "id": "ch_259e1915",
       "name": "CMP_BRG1_ACC_X",
-      "group_id": "grp_5a9e0b1d",
+      "group_id": "grp_a57f4181",
       "physical_channel": "cDAQ1Mod1/ai0",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -62,9 +62,9 @@
       }
     },
     {
-      "id": "ch_1df4f1c2",
+      "id": "ch_7f949207",
       "name": "CMP_BRG1_ACC_Y",
-      "group_id": "grp_5a9e0b1d",
+      "group_id": "grp_a57f4181",
       "physical_channel": "cDAQ1Mod1/ai1",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -90,9 +90,9 @@
       }
     },
     {
-      "id": "ch_07236aa1",
+      "id": "ch_4751a742",
       "name": "TRB_BRG2_ACC_X",
-      "group_id": "grp_5a9e0b1d",
+      "group_id": "grp_a57f4181",
       "physical_channel": "cDAQ1Mod1/ai2",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -118,9 +118,9 @@
       }
     },
     {
-      "id": "ch_743499de",
+      "id": "ch_58a80297",
       "name": "TRB_BRG2_ACC_Y",
-      "group_id": "grp_5a9e0b1d",
+      "group_id": "grp_a57f4181",
       "physical_channel": "cDAQ1Mod1/ai3",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -147,9 +147,9 @@
       }
     },
     {
-      "id": "ch_e64d4c3d",
+      "id": "ch_159af6f4",
       "name": "GBX_ACC",
-      "group_id": "grp_5a9e0b1d",
+      "group_id": "grp_a57f4181",
       "physical_channel": "cDAQ1Mod2/ai1",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -179,9 +179,9 @@
       }
     },
     {
-      "id": "ch_98a3e348",
+      "id": "ch_cffa99cf",
       "name": "CMB_DYN_P",
-      "group_id": "grp_5a9e0b1d",
+      "group_id": "grp_a57f4181",
       "physical_channel": "cDAQ1Mod2/ai0",
       "kind": "iepe",
       "sensor_class": "pressure",
@@ -196,7 +196,7 @@
       "tc_type": "K",
       "rtd_type": "PT_3851",
       "rtd_wires": 3,
-      "scale": 10.0,
+      "scale": 1.0,
       "offset": 0.0,
       "sim": {
         "profile": "dynamic_pressure",
@@ -207,9 +207,9 @@
       }
     },
     {
-      "id": "ch_118a64cc",
+      "id": "ch_2aea2c41",
       "name": "CMP_P_IN",
-      "group_id": "grp_f683f344",
+      "group_id": "grp_b975f849",
       "physical_channel": "cDAQ1Mod3/ai0",
       "kind": "current",
       "sensor_class": "pressure",
@@ -233,9 +233,9 @@
       }
     },
     {
-      "id": "ch_51483a8a",
+      "id": "ch_2713cbf9",
       "name": "CMP_P_OUT",
-      "group_id": "grp_f683f344",
+      "group_id": "grp_b975f849",
       "physical_channel": "cDAQ1Mod3/ai1",
       "kind": "current",
       "sensor_class": "pressure",
@@ -260,9 +260,9 @@
       }
     },
     {
-      "id": "ch_88a14163",
+      "id": "ch_c71f4cec",
       "name": "LUBE_P",
-      "group_id": "grp_f683f344",
+      "group_id": "grp_b975f849",
       "physical_channel": "cDAQ1Mod3/ai2",
       "kind": "current",
       "sensor_class": "pressure",
@@ -286,9 +286,9 @@
       }
     },
     {
-      "id": "ch_5bbf1e46",
+      "id": "ch_accf7c4c",
       "name": "SHAFT_SPEED",
-      "group_id": "grp_f683f344",
+      "group_id": "grp_b975f849",
       "physical_channel": "cDAQ1Mod4/ai0",
       "kind": "voltage",
       "sensor_class": "speed",
@@ -311,9 +311,9 @@
       }
     },
     {
-      "id": "ch_ea4f8eae",
+      "id": "ch_3077cf30",
       "name": "CMP_T_IN",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai0",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -337,9 +337,9 @@
       }
     },
     {
-      "id": "ch_64a5aa7e",
+      "id": "ch_0afc1e7b",
       "name": "CMP_T_OUT",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai1",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -365,9 +365,9 @@
       }
     },
     {
-      "id": "ch_7ff6bcdc",
+      "id": "ch_68110892",
       "name": "EGT_1",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai2",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -392,9 +392,9 @@
       }
     },
     {
-      "id": "ch_fab3e484",
+      "id": "ch_855c75dd",
       "name": "EGT_2",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai3",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -419,9 +419,9 @@
       }
     },
     {
-      "id": "ch_45d2aef9",
+      "id": "ch_9bea8498",
       "name": "EGT_3",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai4",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -448,9 +448,9 @@
       }
     },
     {
-      "id": "ch_97b6b540",
+      "id": "ch_156baefb",
       "name": "EGT_4",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai5",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -475,9 +475,9 @@
       }
     },
     {
-      "id": "ch_8de4a1f4",
+      "id": "ch_02648b7f",
       "name": "EGT_5",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai6",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -502,9 +502,9 @@
       }
     },
     {
-      "id": "ch_765b71ae",
+      "id": "ch_957dc480",
       "name": "EGT_6",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod5/ai7",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -529,9 +529,9 @@
       }
     },
     {
-      "id": "ch_85ac9ccc",
+      "id": "ch_bb8f6d98",
       "name": "TRB_BRG2_T",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod6/ai0",
       "kind": "rtd",
       "sensor_class": "temperature",
@@ -557,9 +557,9 @@
       }
     },
     {
-      "id": "ch_2eeda843",
+      "id": "ch_03907ac5",
       "name": "LUBE_T",
-      "group_id": "grp_4c1137b6",
+      "group_id": "grp_33a93bdc",
       "physical_channel": "cDAQ1Mod6/ai1",
       "kind": "rtd",
       "sensor_class": "temperature",
@@ -587,7 +587,7 @@
   ],
   "subcomponents": [
     {
-      "id": "sub_7fa5c61e",
+      "id": "sub_4e438936",
       "name": "Compressor",
       "description": "14-stage axial compressor, bearing #1 (front).",
       "channels": [
@@ -601,7 +601,7 @@
       ],
       "indicators": [
         {
-          "id": "ind_97fe64d5",
+          "id": "ind_35226065",
           "type_id": "velocity_rms",
           "label": "Brg1 velocity",
           "channels": [
@@ -616,7 +616,7 @@
           "enabled": true
         },
         {
-          "id": "ind_79395863",
+          "id": "ind_9d97dcf4",
           "type_id": "order_amplitude",
           "label": "Brg1 1X",
           "channels": [
@@ -633,7 +633,7 @@
           "enabled": true
         },
         {
-          "id": "ind_fbf0de51",
+          "id": "ind_30ca6b7b",
           "type_id": "order_amplitude",
           "label": "Brg1 2X",
           "channels": [
@@ -650,7 +650,7 @@
           "enabled": true
         },
         {
-          "id": "ind_4362dc36",
+          "id": "ind_877c3450",
           "type_id": "pressure_ratio",
           "label": "Pressure ratio",
           "channels": [
@@ -666,7 +666,7 @@
           "enabled": true
         },
         {
-          "id": "ind_0cf91f6e",
+          "id": "ind_425c4397",
           "type_id": "pressure_fluctuation",
           "label": "P2 fluctuation",
           "channels": [
@@ -681,7 +681,7 @@
           "enabled": true
         },
         {
-          "id": "ind_0c2439ab",
+          "id": "ind_b2e60747",
           "type_id": "compressor_efficiency",
           "label": "Isentropic eff.",
           "channels": [
@@ -701,7 +701,7 @@
       ],
       "models": [
         {
-          "id": "mdl_b9d04f65",
+          "id": "mdl_ca0455e2",
           "type_id": "demo_spectral_classifier",
           "label": "Fault classifier",
           "channels": [
@@ -761,7 +761,7 @@
       "sensor_pos": {}
     },
     {
-      "id": "sub_6fcd57ea",
+      "id": "sub_ff6ac7f2",
       "name": "Combustor",
       "description": "Can-annular combustor (6 cans). Dynamic pressure + exhaust thermocouple pattern.",
       "channels": [
@@ -775,7 +775,7 @@
       ],
       "indicators": [
         {
-          "id": "ind_d49ace07",
+          "id": "ind_de440b71",
           "type_id": "combustion_dynamics",
           "label": "Dynamics 50–500 Hz",
           "channels": [
@@ -790,7 +790,7 @@
           "enabled": true
         },
         {
-          "id": "ind_f958c128",
+          "id": "ind_6ddae062",
           "type_id": "dominant_frequency",
           "label": "Tone frequency",
           "channels": [
@@ -808,7 +808,7 @@
           "enabled": true
         },
         {
-          "id": "ind_1c28d54b",
+          "id": "ind_02e945c8",
           "type_id": "temperature_spread",
           "label": "EGT spread",
           "channels": [
@@ -828,7 +828,7 @@
           "enabled": true
         },
         {
-          "id": "ind_c742d8b4",
+          "id": "ind_852c1ff3",
           "type_id": "temperature_deviation",
           "label": "EGT max deviation",
           "channels": [
@@ -872,7 +872,7 @@
       "sensor_pos": {}
     },
     {
-      "id": "sub_f72c7e3c",
+      "id": "sub_ae3904c5",
       "name": "Turbine",
       "description": "3-stage power turbine, bearing #2 (rear).",
       "channels": [
@@ -889,7 +889,7 @@
       ],
       "indicators": [
         {
-          "id": "ind_2345fe99",
+          "id": "ind_444669c5",
           "type_id": "velocity_rms",
           "label": "Brg2 velocity",
           "channels": [
@@ -904,7 +904,7 @@
           "enabled": true
         },
         {
-          "id": "ind_b96d7766",
+          "id": "ind_1983edaa",
           "type_id": "kurtosis",
           "label": "Brg2 kurtosis",
           "channels": [
@@ -922,7 +922,7 @@
           "enabled": true
         },
         {
-          "id": "ind_7cd45a42",
+          "id": "ind_a589f97f",
           "type_id": "bearing_defect",
           "label": "Brg2 BPFO",
           "channels": [
@@ -940,7 +940,7 @@
           "enabled": true
         },
         {
-          "id": "ind_52021dde",
+          "id": "ind_738cfe1a",
           "type_id": "crest_factor",
           "label": "Brg2 crest factor",
           "channels": [
@@ -955,7 +955,7 @@
           "enabled": true
         },
         {
-          "id": "ind_f4ac5aec",
+          "id": "ind_614ed478",
           "type_id": "statistic",
           "label": "Brg2 metal temp",
           "channels": [
@@ -970,7 +970,7 @@
           "enabled": true
         },
         {
-          "id": "ind_fd00e7bf",
+          "id": "ind_692e9496",
           "type_id": "expression",
           "label": "EGT average",
           "channels": [
@@ -995,7 +995,7 @@
       ],
       "models": [
         {
-          "id": "mdl_269de3f0",
+          "id": "mdl_47ec5cfb",
           "type_id": "demo_rul_exponential",
           "label": "Brg2 RUL",
           "channels": [],
@@ -1017,7 +1017,7 @@
           "enabled": true
         },
         {
-          "id": "mdl_8e92ed07",
+          "id": "mdl_f8b7229e",
           "type_id": "demo_zscore_anomaly",
           "label": "Anomaly score",
           "channels": [],
@@ -1077,7 +1077,7 @@
       "sensor_pos": {}
     },
     {
-      "id": "sub_779aba2e",
+      "id": "sub_f9c32f45",
       "name": "Gearbox",
       "description": "Single-stage reduction gearbox: turbine 29T pinion → 88T wheel → generator.",
       "channels": [
@@ -1086,7 +1086,7 @@
       ],
       "indicators": [
         {
-          "id": "ind_5bfd38df",
+          "id": "ind_e00f3a44",
           "type_id": "velocity_rms",
           "label": "GBX velocity",
           "channels": [
@@ -1101,7 +1101,7 @@
           "enabled": true
         },
         {
-          "id": "ind_e7b88d18",
+          "id": "ind_9a88592a",
           "type_id": "gear_mesh_amplitude",
           "label": "Stage 1 GMF",
           "channels": [
@@ -1119,7 +1119,7 @@
           "enabled": true
         },
         {
-          "id": "ind_faea0ee3",
+          "id": "ind_74dc339d",
           "type_id": "gear_ser",
           "label": "Stage 1 SER (pinion)",
           "channels": [
@@ -1138,7 +1138,7 @@
           "enabled": true
         },
         {
-          "id": "ind_f575739c",
+          "id": "ind_ad4bfe47",
           "type_id": "gear_residual_kurtosis",
           "label": "Stage 1 residual kurtosis",
           "channels": [
@@ -1155,7 +1155,7 @@
           "enabled": true
         },
         {
-          "id": "ind_582c0fc1",
+          "id": "ind_d18a04ba",
           "type_id": "gear_fm0",
           "label": "Stage 1 FM0",
           "channels": [
@@ -1213,7 +1213,7 @@
       }
     },
     {
-      "id": "sub_e4e49639",
+      "id": "sub_72575a5a",
       "name": "Lube & Usage",
       "description": "Lube-oil system health and usage (life) counters.",
       "channels": [
@@ -1224,7 +1224,7 @@
       ],
       "indicators": [
         {
-          "id": "ind_7eb21e8d",
+          "id": "ind_e09ab259",
           "type_id": "statistic",
           "label": "Oil pressure",
           "channels": [
@@ -1239,7 +1239,7 @@
           "enabled": true
         },
         {
-          "id": "ind_efcd5224",
+          "id": "ind_033a54bd",
           "type_id": "statistic",
           "label": "Oil temperature",
           "channels": [
@@ -1254,7 +1254,7 @@
           "enabled": true
         },
         {
-          "id": "ind_588c4921",
+          "id": "ind_d97fead3",
           "type_id": "rate_of_change",
           "label": "Oil temp rate",
           "channels": [
@@ -1269,7 +1269,7 @@
           "enabled": true
         },
         {
-          "id": "ind_57fb1ced",
+          "id": "ind_7f4417c5",
           "type_id": "operating_hours",
           "label": "Fired hours",
           "channels": [
@@ -1286,7 +1286,7 @@
           "enabled": true
         },
         {
-          "id": "ind_e8d240a4",
+          "id": "ind_bafc2a3e",
           "type_id": "cycle_count",
           "label": "Start cycles",
           "channels": [
@@ -1304,7 +1304,7 @@
           "enabled": true
         },
         {
-          "id": "ind_a18a97c9",
+          "id": "ind_719944cd",
           "type_id": "exceedance_time",
           "label": "EGT₃ > 600 °C",
           "channels": [

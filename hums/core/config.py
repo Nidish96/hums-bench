@@ -61,12 +61,12 @@ class ChannelConfig:
     min_val: float = -5.0
     max_val: float = 5.0
     terminal_config: str = "DEFAULT"
-    sensitivity: float = 100.0         # mV/g (accel) or mV/unit (IEPE)
+    sensitivity: float = 100.0         # mV/g (accel) or mV/unit (IEPE) – from the calibration sheet
     excitation_current: float = 0.004  # A (IEPE / RTD)
     tc_type: str = "K"
     rtd_type: str = "PT_3851"
     rtd_wires: int = 3
-    # software scaling applied after DAQmx: eng = raw * scale + offset
+    # software scaling applied after DAQmx (and after the IEPE sensitivity): eng = raw * scale + offset
     scale: float = 1.0
     offset: float = 0.0
     # simulator profile (used by the Simulated backend only)
@@ -77,7 +77,7 @@ class ChannelConfig:
 class HardwareConfig:
     backend: str = "simulated"         # "simulated" | "nidaqmx"
     groups: List[TaskGroupConfig] = field(default_factory=list)
-    sim_rpm: float = 9000.0            # reference shaft speed used by the simulator
+    sim_rpm: float = 9000.0            # simulator only: shaft speed of the simulated machine
 
 
 # --------------------------------------------------------------------------- analysis
@@ -217,6 +217,15 @@ class ProjectState:
 
     def subcomponent(self, sid: str) -> Optional[SubcomponentConfig]:
         return next((s for s in self.subcomponents if s.id == sid), None)
+
+    def reference_rpm(self, sub: "SubcomponentConfig", fallback: float = 0.0) -> float:
+        """Best static estimate of a subcomponent's shaft speed: its nominal speed, else the
+        simulator speed (simulator backend only), else ``fallback``."""
+        if sub.nominal_rpm:
+            return sub.nominal_rpm
+        if self.hardware.backend == "simulated":
+            return self.hardware.sim_rpm
+        return fallback
 
     def channels_in_group(self, gid: str) -> List[ChannelConfig]:
         return [c for c in self.channels if c.group_id == gid and c.enabled]

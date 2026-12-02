@@ -18,6 +18,7 @@ from hums.core.datahub import DataHub
 from hums.core.recommend import SENSOR_PRESETS
 from hums.ui import theme
 from hums.ui.widgets.common import Card, fmt_value
+from hums.ui.widgets.editors import CalibrationEditor
 
 
 class BatchAddDialog(QDialog):
@@ -43,15 +44,25 @@ class BatchAddDialog(QDialog):
         for g in project.hardware.groups:
             self.group.addItem(f"{g.name} ({g.sample_rate:g} S/s)", g.id)
         f.addRow("Task group", self.group)
+        from hums.core.config import ChannelConfig
+        self.template = ChannelConfig(name="template")
+        self.cal_host = QHBoxLayout()
+        self.cal = None
+        f.addRow("Calibration (all)", self.cal_host)
+        self.units = QLineEdit()
+        self.units.editingFinished.connect(self._units)
+        f.addRow("Units", self.units)
         lay.addLayout(f)
-        n = QLabel("DAQmx settings, task group and physical channels are filled in automatically; "
-                   "fine-tune each channel afterwards with Edit.")
+        n = QLabel("Typical DAQmx settings come from the preset; set the sensitivity / range here for the whole "
+                   "batch, and fine-tune individual channels afterwards right in the table.")
         n.setWordWrap(True)
         n.setProperty("muted", True)
         lay.addWidget(n)
         self.preset.currentTextChanged.connect(lambda t: self.prefix.setText(
             {"Accel": "ACC", "Dynam": "DYN_P", "Press": "P", "Therm": "TC", "RTD P": "RTD", "Speed": "SPEED",
              "Volta": "V"}.get(t[:5], "CH")))
+        self.preset.currentTextChanged.connect(self._preset)
+        self._preset(self.preset.currentText())
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.button(QDialogButtonBox.Ok).setText("Add")
         bb.accepted.connect(self.accept)
@@ -59,21 +70,54 @@ class BatchAddDialog(QDialog):
         lay.addWidget(bb)
 
 
+    def _preset(self, preset):
+        from hums.core.recommend import apply_preset
+        apply_preset(self.template, preset)
+        self.units.setText(self.template.units)
+        self._rebuild_cal()
+
+    def _units(self):
+        self.template.units = self.units.text().strip() or self.template.units
+        self._rebuild_cal()
+
+    def _rebuild_cal(self):
+        if self.cal is not None:
+            self.cal.setParent(None)
+        self.cal = CalibrationEditor(self.template)
+        self.cal_host.addWidget(self.cal)
+
+
 class GroupCard(Card):
+    edit = Signal(str)
+
     def __init__(self, title, lines, gid, parent=None):
         super().__init__(parent, clickable=True)
         self.gid = gid
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setContentsMargins(12, 10, 8, 10)
         lay.setSpacing(2)
+        top = QHBoxLayout()
         t = QLabel(title)
         t.setStyleSheet("font-weight: 600;")
-        lay.addWidget(t)
+        top.addWidget(t, 1)
+        if gid:
+            from PySide6.QtWidgets import QToolButton
+            b = QToolButton()
+            b.setIcon(theme.icon("edit", theme.MUTED, 14))
+            b.setToolTip("Edit sample rate, read block, RAM buffer, clock (or double-click the card)")
+            b.clicked.connect(lambda: self.edit.emit(self.gid))
+            top.addWidget(b)
+        lay.addLayout(top)
         for l in lines:
             x = QLabel(l)
             x.setProperty("muted", True)
             x.setStyleSheet("font-size: 9pt;")
             lay.addWidget(x)
+
+    def mouseDoubleClickEvent(self, e):
+        if self.gid:
+            self.edit.emit(self.gid)
+        super().mouseDoubleClickEvent(e)
 
     def set_selected(self, on: bool):
         self.setStyleSheet(f"QFrame#Card {{ border: 2px solid {theme.ACCENT}; }}" if on else "")
@@ -87,9 +131,14 @@ class ChannelSetupTab(QWidget):
     duplicate_requested = Signal(str)
     hardware_requested = Signal()
     enabled_toggled = Signal(str, bool)
+    group_edit_requested = Signal(str)          # group id, "" = new group
+    channel_edited = Signal(str)                # channel id (inline edit)
 
-    COLS = ["On", "Channel", "Live value", "Group", "Physical channel", "Measurement", "Class", "Sensitivity / scaling",
-            "Used by"]
+    COLS = ["On", "Channel", "Live value", "Type", "Sensitivity / calibration", "Units", "Task group",
+            "Physical channel", "Range (DAQmx)", "Used by"]
+    EDITABLE = {5: "units", 7: "physical_channel"}
+    SHORT_KIND = {"accelerometer": "Accel. (IEPE)", "iepe": "IEPE", "voltage": "Voltage", "current": "4–20 mA",
+                  "thermocouple": "Thermocouple", "rtd": "RTD"}
 
     def __init__(self, project: ProjectState, hub: DataHub, parent=None):
         super().__init__(parent)
@@ -134,6 +183,10 @@ class ChannelSetupTab(QWidget):
         lab = QLabel("Task groups (sample clocks)")
         lab.setObjectName("SectionTitle")
         ll.addWidget(lab)
+        hint = QLabel("Double-click a card (or ✎) to edit its sample rate, buffer and clock.")
+        hint.setWordWrap(True)
+        hint.setProperty("muted", True)
+        ll.addWidget(hint)
         sc = QScrollArea()
         sc.setWidgetResizable(True)
         self.group_host = QWidget()
@@ -142,6 +195,9 @@ class ChannelSetupTab(QWidget):
         self.group_lay.setSpacing(8)
         sc.setWidget(self.group_host)
         ll.addWidget(sc, 1)
+        addg = QPushButton(theme.icon("plus"), "Add task group")
+        addg.clicked.connect(lambda: self.group_edit_requested.emit(""))
+        ll.addWidget(addg)
         left.setMinimumWidth(240)
         split.addWidget(left)
 
@@ -174,14 +230,15 @@ class ChannelSetupTab(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed |
+                                   QAbstractItemView.SelectedClicked)
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
-        self.table.verticalHeader().setDefaultSectionSize(28)
+        self.table.verticalHeader().setDefaultSectionSize(34)
         hh = self.table.horizontalHeader()
         hh.setSectionResizeMode(QHeaderView.ResizeToContents)
         hh.setStretchLastSection(True)
-        self.table.cellDoubleClicked.connect(lambda r, c: c != 0 and self._emit(self.edit_requested))
+        self.table.cellDoubleClicked.connect(lambda r, c: c not in (0, *self.EDITABLE) and self._emit(self.edit_requested))
         self.table.itemChanged.connect(self._item_changed)
         self.table.itemSelectionChanged.connect(self._selected)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
@@ -227,9 +284,9 @@ class ChannelSetupTab(QWidget):
         h.addWidget(self.win)
         h.addStretch(1)
         rl.addLayout(h)
-        right.setMinimumWidth(320)
+        right.setMinimumWidth(280)
         split.addWidget(right)
-        split.setSizes([260, 900, 420])
+        split.setSizes([250, 1050, 330])
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._live)
@@ -261,6 +318,7 @@ class ChannelSetupTab(QWidget):
             card = GroupCard(g.name, [f"{g.sample_rate:g} S/s · read {g.read_block_s:g} s · buffer {g.buffer_s:g} s",
                                       f"{len(chs)} channels" + (f" · {', '.join(mods)}" if mods else "")], g.id)
             card.clicked.connect(lambda gid=g.id: self._set_group(gid))
+            card.edit.connect(self.group_edit_requested)
             self.group_lay.addWidget(card)
             self.cards.append(card)
         orphans = [c for c in p.channels if not p.group(c.group_id)]
@@ -276,39 +334,50 @@ class ChannelSetupTab(QWidget):
             for c in s.channels:
                 used.setdefault(c, []).append(s.name)
         self.table.blockSignals(True)
+        self.table.setRowCount(0)                   # drop old cell widgets
         self.table.setRowCount(len(p.channels))
         for r, c in enumerate(p.channels):
             g = p.group(c.group_id)
-            if c.kind in ("accelerometer", "iepe"):
-                sens = f"{c.sensitivity:g} mV/{c.units if c.kind == 'iepe' else 'g'}"
-            elif c.kind in ("thermocouple",):
-                sens = f"type {c.tc_type}"
-            elif c.kind == "rtd":
-                sens = f"{c.rtd_type}, {c.rtd_wires}-wire"
-            else:
-                sens = ""
-            if c.scale != 1.0 or c.offset != 0.0:
-                sens += ("  ·  " if sens else "") + f"×{c.scale:g} {'+' if c.offset >= 0 else '−'} {abs(c.offset):g}"
             on = QTableWidgetItem()
             on.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled | Qt.ItemIsSelectable)
             on.setCheckState(Qt.Checked if c.enabled else Qt.Unchecked)
             on.setData(Qt.UserRole, c.id)
             self.table.setItem(r, 0, on)
-            vals = [c.name, "—", g.name if g else "⚠ none", c.physical_channel,
-                    CHANNEL_KINDS.get(c.kind, (c.kind,))[0], c.sensor_class, sens, ", ".join(used.get(c.name, [])) or "—"]
-            for k, v in enumerate(vals, start=1):
+            vals = {1: c.name, 2: "—", 3: self.SHORT_KIND.get(c.kind, c.kind), 5: c.units, 7: c.physical_channel,
+                    8: f"{c.min_val:g} … {c.max_val:g}", 9: ", ".join(used.get(c.name, [])) or "—"}
+            for k, v in vals.items():
                 it = QTableWidgetItem(v)
                 it.setData(Qt.UserRole, c.id)
+                if k not in self.EDITABLE:
+                    it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+                else:
+                    it.setToolTip("Double-click to edit")
                 if k == 1:
                     f = it.font()
                     f.setBold(True)
                     it.setFont(f)
-                    it.setToolTip(c.description)
+                    it.setToolTip(c.description or "Double-click for all settings")
                 if k == 2:
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                if k == 3:
+                    it.setToolTip(CHANNEL_KINDS.get(c.kind, (c.kind,))[0])
+                if k == 8:
+                    it.setToolTip("DAQmx input range (in DAQmx units) – edit via the channel dialog")
                 if not c.enabled:
                     it.setForeground(QColor(theme.INACTIVE))
                 self.table.setItem(r, k, it)
+            gc = QComboBox()
+            for gg in p.hardware.groups:
+                gc.addItem(gg.name, gg.id)
+                gc.setItemData(gc.count() - 1, f"{gg.sample_rate:g} S/s", Qt.ToolTipRole)
+            if not g:
+                gc.addItem("⚠ none", "")
+            gc.setCurrentIndex(max(gc.findData(c.group_id), 0))
+            gc.activated.connect(lambda _, ch=c, w=gc: self._set_attr(ch, "group_id", w.currentData()))
+            self.table.setCellWidget(r, 6, gc)
+            cal = CalibrationEditor(c)
+            cal.changed.connect(lambda ch=c: self.channel_edited.emit(ch.id))
+            self.table.setCellWidget(r, 4, cal)
         self.table.blockSignals(False)
         self._set_group(self._filter_group if (self._filter_group is None or p.group(self._filter_group)) else None)
 
@@ -351,8 +420,18 @@ class ChannelSetupTab(QWidget):
         m.exec(self.table.viewport().mapToGlobal(pos))
 
     def _item_changed(self, item):
+        cid = item.data(Qt.UserRole)
         if item.column() == 0:
-            self.enabled_toggled.emit(item.data(Qt.UserRole), item.checkState() == Qt.Checked)
+            self.enabled_toggled.emit(cid, item.checkState() == Qt.Checked)
+        elif item.column() in self.EDITABLE:
+            ch = next((x for x in self.project.channels if x.id == cid), None)
+            if ch is not None:
+                self._set_attr(ch, self.EDITABLE[item.column()], item.text().strip())
+
+    def _set_attr(self, ch, attr, value):
+        if getattr(ch, attr) != value:
+            setattr(ch, attr, value)
+            self.channel_edited.emit(ch.id)
 
     def _selected(self):
         cid = self._cid()

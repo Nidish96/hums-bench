@@ -5,8 +5,21 @@
 * **Header**: logo, project name, **Online / Offline** switch, **Start/Stop** (F5),
   **Record** (F6), overall asset status and clock.
 * **Channels tab**: acquisition backend, task groups (one card per sample clock; click to
-  filter) and every channel. Tick *On* to enable or disable a channel, double-click to edit,
-  and use **Add sensors** to add several from a preset. Select a channel to see its **live
+  filter) and every channel.
+  * **Task groups**: double-click a card (or its ✎) to edit the **sample rate** (common NI rates
+    or any value), **read block**, **RAM buffer** and **clock source**. *Add task group* creates one.
+    The dialog shows samples per read, RAM use and GB/h, and the hardware dialog warns when the
+    buffer is shorter than an analysis window.
+  * **Channels**: edit right in the table. **Sensitivity / calibration** shows mV/g or mV/unit for
+    IEPE sensors, the values at 4 mA and 20 mA for transmitters, scale and offset for voltage inputs,
+    and the type for thermocouples and RTDs. **Units**, **task group** and **physical channel** are
+    also editable in place. Double-click the name for all settings (input range, terminal
+    configuration, excitation, simulator profile). Tick *On* to enable or disable a channel.
+  * **Add sensors** adds several from a preset. Presets only supply typical starting values; set
+    the sensitivity or range for the batch in the same dialog.
+  * With NI hardware, if a module can't run at the requested rate (DSA modules use 51.2 kS/s / n),
+    DAQmx uses the nearest supported rate. HUMS Bench reads back the actual rate, uses it for the
+    analysis, and logs a notice in the event list. Select a channel to see its **live
   preview** (waveform, mean, RMS, min/max, peak-peak). This is the quickest way to check wiring,
   polarity and scaling.
 * **Overview tab**: KPI tiles (asset health, active alarms, warnings, data time, source), the

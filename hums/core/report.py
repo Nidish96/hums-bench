@@ -322,7 +322,7 @@ table.t td { padding: 3px 4px; border-bottom: 1px solid #e7ebf1; font-size: 9pt;
                     H.append("<tr>" + "".join(f"<td width='50%'>{_img(src(k), 290)}</td>" for k in imgs[i:i + 2]) + "</tr>")
                 H.append("</table>")
         if sub_cfg and (sub_cfg.bearings or sub_cfg.gears):
-            ref = sub_cfg.nominal_rpm or p.hardware.sim_rpm
+            ref = p.reference_rpm(sub_cfg, 3000.0)
             bits = []
             for b in sub_cfg.bearings:
                 o = bearing_orders(b)
