@@ -1,1 +1,8 @@
 *~
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+logs/*.h5
+!logs/.gitkeep
+.pytest_cache/

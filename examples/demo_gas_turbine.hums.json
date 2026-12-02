@@ -1,0 +1,1143 @@
+{
+  "schema_version": 1,
+  "name": "Demo gas turbine (simulated)",
+  "description": "Single-shaft industrial gas turbine – demo configuration using the simulator.",
+  "asset_image": "",
+  "hardware": {
+    "backend": "simulated",
+    "groups": [
+      {
+        "id": "grp_3ec0b1b6",
+        "name": "Dynamic (NI 9234)",
+        "sample_rate": 10240.0,
+        "read_block_s": 0.1,
+        "buffer_s": 20.0,
+        "clock_source": ""
+      },
+      {
+        "id": "grp_69759815",
+        "name": "Process (NI 9203/9215)",
+        "sample_rate": 100.0,
+        "read_block_s": 0.1,
+        "buffer_s": 120.0,
+        "clock_source": ""
+      },
+      {
+        "id": "grp_0185a8fa",
+        "name": "Thermal (NI 9213)",
+        "sample_rate": 10.0,
+        "read_block_s": 0.2,
+        "buffer_s": 300.0,
+        "clock_source": ""
+      }
+    ]
+  },
+  "channels": [
+    {
+      "id": "ch_de9b8fe8",
+      "name": "CMP_BRG1_ACC_X",
+      "group_id": "grp_3ec0b1b6",
+      "physical_channel": "cDAQ1Mod1/ai0",
+      "kind": "accelerometer",
+      "sensor_class": "vibration",
+      "units": "g",
+      "description": "",
+      "enabled": true,
+      "min_val": -50,
+      "max_val": 50,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "vibration",
+        "level": 0.5,
+        "noise": 0.04,
+        "fault": "imbalance"
+      }
+    },
+    {
+      "id": "ch_e7e6ef59",
+      "name": "CMP_BRG1_ACC_Y",
+      "group_id": "grp_3ec0b1b6",
+      "physical_channel": "cDAQ1Mod1/ai1",
+      "kind": "accelerometer",
+      "sensor_class": "vibration",
+      "units": "g",
+      "description": "",
+      "enabled": true,
+      "min_val": -50,
+      "max_val": 50,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "vibration",
+        "level": 0.45,
+        "noise": 0.04,
+        "fault": "imbalance",
+        "phase": 1.57
+      }
+    },
+    {
+      "id": "ch_2e32cae3",
+      "name": "TRB_BRG2_ACC_X",
+      "group_id": "grp_3ec0b1b6",
+      "physical_channel": "cDAQ1Mod1/ai2",
+      "kind": "accelerometer",
+      "sensor_class": "vibration",
+      "units": "g",
+      "description": "",
+      "enabled": true,
+      "min_val": -50,
+      "max_val": 50,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "vibration",
+        "level": 0.4,
+        "noise": 0.04,
+        "fault": "bearing",
+        "resonance": 3000
+      }
+    },
+    {
+      "id": "ch_9bf94fae",
+      "name": "TRB_BRG2_ACC_Y",
+      "group_id": "grp_3ec0b1b6",
+      "physical_channel": "cDAQ1Mod1/ai3",
+      "kind": "accelerometer",
+      "sensor_class": "vibration",
+      "units": "g",
+      "description": "",
+      "enabled": true,
+      "min_val": -50,
+      "max_val": 50,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "vibration",
+        "level": 0.38,
+        "noise": 0.04,
+        "fault": "bearing",
+        "phase": 1.2,
+        "resonance": 3200
+      }
+    },
+    {
+      "id": "ch_39407495",
+      "name": "CMB_DYN_P",
+      "group_id": "grp_3ec0b1b6",
+      "physical_channel": "cDAQ1Mod2/ai0",
+      "kind": "iepe",
+      "sensor_class": "pressure",
+      "units": "psi",
+      "description": "",
+      "enabled": true,
+      "min_val": -5,
+      "max_val": 5,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 10.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "dynamic_pressure",
+        "level": 0.1,
+        "noise": 0.03,
+        "fault": "combustion",
+        "tone_hz": 220
+      }
+    },
+    {
+      "id": "ch_e25bc070",
+      "name": "CMP_P_IN",
+      "group_id": "grp_69759815",
+      "physical_channel": "cDAQ1Mod3/ai0",
+      "kind": "current",
+      "sensor_class": "pressure",
+      "units": "bar",
+      "description": "",
+      "enabled": true,
+      "min_val": 0.004,
+      "max_val": 0.02,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 125.0,
+      "offset": 0.5,
+      "sim": {
+        "profile": "pressure",
+        "level": 1.01,
+        "noise": 0.002
+      }
+    },
+    {
+      "id": "ch_740415d7",
+      "name": "CMP_P_OUT",
+      "group_id": "grp_69759815",
+      "physical_channel": "cDAQ1Mod3/ai1",
+      "kind": "current",
+      "sensor_class": "pressure",
+      "units": "bar",
+      "description": "",
+      "enabled": true,
+      "min_val": 0.004,
+      "max_val": 0.02,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1250.0,
+      "offset": -5.0,
+      "sim": {
+        "profile": "pressure",
+        "level": 12.5,
+        "noise": 0.03,
+        "fault": "surge"
+      }
+    },
+    {
+      "id": "ch_3326f4cd",
+      "name": "LUBE_P",
+      "group_id": "grp_69759815",
+      "physical_channel": "cDAQ1Mod3/ai2",
+      "kind": "current",
+      "sensor_class": "pressure",
+      "units": "bar",
+      "description": "",
+      "enabled": true,
+      "min_val": 0.004,
+      "max_val": 0.02,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 625.0,
+      "offset": -2.5,
+      "sim": {
+        "profile": "pressure",
+        "level": 2.6,
+        "noise": 0.01
+      }
+    },
+    {
+      "id": "ch_4da40774",
+      "name": "SHAFT_SPEED",
+      "group_id": "grp_69759815",
+      "physical_channel": "cDAQ1Mod4/ai0",
+      "kind": "voltage",
+      "sensor_class": "speed",
+      "units": "rpm",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 10,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1500.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "speed",
+        "noise": 3.0
+      }
+    },
+    {
+      "id": "ch_71043d53",
+      "name": "CMP_T_IN",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai0",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 25,
+        "noise": 0.2
+      }
+    },
+    {
+      "id": "ch_77f61fc7",
+      "name": "CMP_T_OUT",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai1",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 380,
+        "noise": 0.5,
+        "fault": "degradation",
+        "fault_span": 40
+      }
+    },
+    {
+      "id": "ch_9dd2b13d",
+      "name": "EGT_1",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai2",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 555,
+        "noise": 0.8,
+        "phase": 0.9
+      }
+    },
+    {
+      "id": "ch_c4e60d73",
+      "name": "EGT_2",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai3",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 562,
+        "noise": 0.8,
+        "phase": 1.8
+      }
+    },
+    {
+      "id": "ch_2b55d176",
+      "name": "EGT_3",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai4",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 558,
+        "noise": 0.8,
+        "phase": 2.7,
+        "fault": "overtemp",
+        "fault_span": 80
+      }
+    },
+    {
+      "id": "ch_b73418de",
+      "name": "EGT_4",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai5",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 565,
+        "noise": 0.8,
+        "phase": 3.6
+      }
+    },
+    {
+      "id": "ch_822e790a",
+      "name": "EGT_5",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai6",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 560,
+        "noise": 0.8,
+        "phase": 4.5
+      }
+    },
+    {
+      "id": "ch_69b95883",
+      "name": "EGT_6",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod5/ai7",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 1000,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 557,
+        "noise": 0.8,
+        "phase": 5.4
+      }
+    },
+    {
+      "id": "ch_24b406d0",
+      "name": "TRB_BRG2_T",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod6/ai0",
+      "kind": "rtd",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 200,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 84,
+        "noise": 0.2,
+        "fault": "bearing",
+        "fault_span": 25
+      }
+    },
+    {
+      "id": "ch_48bd4e5c",
+      "name": "LUBE_T",
+      "group_id": "grp_0185a8fa",
+      "physical_channel": "cDAQ1Mod6/ai1",
+      "kind": "rtd",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 200,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 62,
+        "noise": 0.2,
+        "fault": "degradation",
+        "fault_span": 30
+      }
+    }
+  ],
+  "subcomponents": [
+    {
+      "id": "sub_301f82e0",
+      "name": "Compressor",
+      "description": "14-stage axial compressor, bearing #1 (front).",
+      "channels": [
+        "CMP_BRG1_ACC_X",
+        "CMP_BRG1_ACC_Y",
+        "CMP_P_IN",
+        "CMP_P_OUT",
+        "CMP_T_IN",
+        "CMP_T_OUT",
+        "SHAFT_SPEED"
+      ],
+      "indicators": [
+        {
+          "id": "ind_7d638d48",
+          "type_id": "velocity_rms",
+          "label": "Brg1 velocity",
+          "channels": [
+            "CMP_BRG1_ACC_X"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": 5.5,
+          "alarm": 9.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_1a262c82",
+          "type_id": "order_amplitude",
+          "label": "Brg1 1X",
+          "channels": [
+            "CMP_BRG1_ACC_X"
+          ],
+          "params": {
+            "order": 1.0
+          },
+          "window_s": 1.0,
+          "warn": 0.9,
+          "alarm": 1.4,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_11e1c5cf",
+          "type_id": "order_amplitude",
+          "label": "Brg1 2X",
+          "channels": [
+            "CMP_BRG1_ACC_X"
+          ],
+          "params": {
+            "order": 2.0
+          },
+          "window_s": 1.0,
+          "warn": 0.6,
+          "alarm": 1.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_0fec7870",
+          "type_id": "pressure_ratio",
+          "label": "Pressure ratio",
+          "channels": [
+            "CMP_P_IN",
+            "CMP_P_OUT"
+          ],
+          "params": {},
+          "window_s": 2.0,
+          "warn": 11.8,
+          "alarm": 11.0,
+          "direction": "low",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_7f294136",
+          "type_id": "pressure_fluctuation",
+          "label": "P2 fluctuation",
+          "channels": [
+            "CMP_P_OUT"
+          ],
+          "params": {},
+          "window_s": 4.0,
+          "warn": 2.0,
+          "alarm": 5.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_84a623a1",
+          "type_id": "compressor_efficiency",
+          "label": "Isentropic eff.",
+          "channels": [
+            "CMP_P_IN",
+            "CMP_P_OUT",
+            "CMP_T_IN",
+            "CMP_T_OUT"
+          ],
+          "params": {},
+          "window_s": 5.0,
+          "warn": 85.0,
+          "alarm": 80.0,
+          "direction": "low",
+          "show_on_overview": true,
+          "enabled": true
+        }
+      ],
+      "models": [
+        {
+          "id": "mdl_160084a9",
+          "type_id": "demo_spectral_classifier",
+          "label": "Fault classifier",
+          "channels": [
+            "CMP_BRG1_ACC_X"
+          ],
+          "features": [],
+          "params": {
+            "baseline_1x": 0.5,
+            "baseline_hf": 0.02
+          },
+          "window_s": 1.0,
+          "history_len": 60,
+          "update_s": 2.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "low",
+          "show_on_overview": true,
+          "enabled": true
+        }
+      ],
+      "plot": {
+        "channels": [
+          "CMP_BRG1_ACC_X",
+          "CMP_BRG1_ACC_Y"
+        ],
+        "time_span_s": 0.2,
+        "spectrum_max_hz": 1000,
+        "spectrum_log": true,
+        "spectrum_avg": 4
+      },
+      "speed_channel": "SHAFT_SPEED",
+      "nominal_rpm": 0.0,
+      "marker_pos": [
+        0.36,
+        0.56
+      ],
+      "color": "#4ea1ff"
+    },
+    {
+      "id": "sub_eddeee44",
+      "name": "Combustor",
+      "description": "Can-annular combustor (6 cans). Dynamic pressure + exhaust thermocouple pattern.",
+      "channels": [
+        "CMB_DYN_P",
+        "EGT_1",
+        "EGT_2",
+        "EGT_3",
+        "EGT_4",
+        "EGT_5",
+        "EGT_6"
+      ],
+      "indicators": [
+        {
+          "id": "ind_d374c9e1",
+          "type_id": "combustion_dynamics",
+          "label": "Dynamics 50–500 Hz",
+          "channels": [
+            "CMB_DYN_P"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": 0.4,
+          "alarm": 0.8,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_4fc6f7be",
+          "type_id": "dominant_frequency",
+          "label": "Tone frequency",
+          "channels": [
+            "CMB_DYN_P"
+          ],
+          "params": {
+            "lo": 50.0,
+            "hi": 1000.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "none",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_13323638",
+          "type_id": "temperature_spread",
+          "label": "EGT spread",
+          "channels": [
+            "EGT_1",
+            "EGT_2",
+            "EGT_3",
+            "EGT_4",
+            "EGT_5",
+            "EGT_6"
+          ],
+          "params": {},
+          "window_s": 5.0,
+          "warn": 30.0,
+          "alarm": 50.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_2cdbb9d4",
+          "type_id": "temperature_deviation",
+          "label": "EGT max deviation",
+          "channels": [
+            "EGT_1",
+            "EGT_2",
+            "EGT_3",
+            "EGT_4",
+            "EGT_5",
+            "EGT_6"
+          ],
+          "params": {},
+          "window_s": 5.0,
+          "warn": 18.0,
+          "alarm": 30.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        }
+      ],
+      "models": [],
+      "plot": {
+        "channels": [
+          "CMB_DYN_P"
+        ],
+        "time_span_s": 0.5,
+        "spectrum_max_hz": 1000,
+        "spectrum_log": true,
+        "spectrum_avg": 4
+      },
+      "speed_channel": "",
+      "nominal_rpm": 0.0,
+      "marker_pos": [
+        0.535,
+        0.56
+      ],
+      "color": "#ff9f43"
+    },
+    {
+      "id": "sub_08da44c9",
+      "name": "Turbine",
+      "description": "3-stage power turbine, bearing #2 (rear).",
+      "channels": [
+        "TRB_BRG2_ACC_X",
+        "TRB_BRG2_ACC_Y",
+        "TRB_BRG2_T",
+        "SHAFT_SPEED",
+        "EGT_1",
+        "EGT_2",
+        "EGT_3",
+        "EGT_4",
+        "EGT_5",
+        "EGT_6"
+      ],
+      "indicators": [
+        {
+          "id": "ind_34e6c1e0",
+          "type_id": "velocity_rms",
+          "label": "Brg2 velocity",
+          "channels": [
+            "TRB_BRG2_ACC_X"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": 4.5,
+          "alarm": 7.1,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_7660f784",
+          "type_id": "kurtosis",
+          "label": "Brg2 kurtosis",
+          "channels": [
+            "TRB_BRG2_ACC_X"
+          ],
+          "params": {
+            "f_lo": 2000.0,
+            "f_hi": 4500.0
+          },
+          "window_s": 1.0,
+          "warn": 4.0,
+          "alarm": 6.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_18c181de",
+          "type_id": "bearing_defect",
+          "label": "Brg2 BPFO",
+          "channels": [
+            "TRB_BRG2_ACC_X"
+          ],
+          "params": {
+            "defect": "BPFO",
+            "n_balls": 9,
+            "ball_d": 7.94,
+            "pitch_d": 39.04
+          },
+          "window_s": 1.0,
+          "warn": 0.15,
+          "alarm": 0.35,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_8b593cd6",
+          "type_id": "crest_factor",
+          "label": "Brg2 crest factor",
+          "channels": [
+            "TRB_BRG2_ACC_X"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": 5.0,
+          "alarm": 7.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_5d0b5876",
+          "type_id": "statistic",
+          "label": "Brg2 metal temp",
+          "channels": [
+            "TRB_BRG2_T"
+          ],
+          "params": {},
+          "window_s": 2.0,
+          "warn": 95.0,
+          "alarm": 105.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_d041b9c4",
+          "type_id": "expression",
+          "label": "EGT average",
+          "channels": [
+            "EGT_1",
+            "EGT_2",
+            "EGT_3",
+            "EGT_4",
+            "EGT_5",
+            "EGT_6"
+          ],
+          "params": {
+            "expr": "np.mean([np.mean(v) for v in (x0, x1, x2, x3, x4, x5)])",
+            "unit": "°C"
+          },
+          "window_s": 5.0,
+          "warn": 600.0,
+          "alarm": 620.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        }
+      ],
+      "models": [
+        {
+          "id": "mdl_9f50ea4d",
+          "type_id": "demo_rul_exponential",
+          "label": "Brg2 RUL",
+          "channels": [],
+          "features": [
+            "Brg2 BPFO"
+          ],
+          "params": {
+            "failure_threshold": 0.6,
+            "time_scale": 60.0,
+            "max_rul_h": 1000.0
+          },
+          "window_s": 1.0,
+          "history_len": 120,
+          "update_s": 2.0,
+          "warn": 200.0,
+          "alarm": 50.0,
+          "direction": "low",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "mdl_13400db1",
+          "type_id": "demo_zscore_anomaly",
+          "label": "Anomaly score",
+          "channels": [],
+          "features": [
+            "Brg2 velocity",
+            "Brg2 kurtosis",
+            "Brg2 BPFO"
+          ],
+          "params": {
+            "baseline_points": 20
+          },
+          "window_s": 1.0,
+          "history_len": 200,
+          "update_s": 1.0,
+          "warn": 4.0,
+          "alarm": 8.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        }
+      ],
+      "plot": {
+        "channels": [
+          "TRB_BRG2_ACC_X"
+        ],
+        "time_span_s": 0.1,
+        "spectrum_max_hz": 5000,
+        "spectrum_log": true,
+        "spectrum_avg": 4
+      },
+      "speed_channel": "SHAFT_SPEED",
+      "nominal_rpm": 0.0,
+      "marker_pos": [
+        0.67,
+        0.56
+      ],
+      "color": "#ff6b81"
+    },
+    {
+      "id": "sub_93c20fdf",
+      "name": "Lube & Usage",
+      "description": "Lube-oil system health and usage (life) counters.",
+      "channels": [
+        "LUBE_P",
+        "LUBE_T",
+        "SHAFT_SPEED",
+        "EGT_3"
+      ],
+      "indicators": [
+        {
+          "id": "ind_3c2598fc",
+          "type_id": "statistic",
+          "label": "Oil pressure",
+          "channels": [
+            "LUBE_P"
+          ],
+          "params": {},
+          "window_s": 2.0,
+          "warn": 2.0,
+          "alarm": 1.5,
+          "direction": "low",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_9e4308e8",
+          "type_id": "statistic",
+          "label": "Oil temperature",
+          "channels": [
+            "LUBE_T"
+          ],
+          "params": {},
+          "window_s": 5.0,
+          "warn": 75.0,
+          "alarm": 85.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_44077358",
+          "type_id": "rate_of_change",
+          "label": "Oil temp rate",
+          "channels": [
+            "LUBE_T"
+          ],
+          "params": {},
+          "window_s": 30.0,
+          "warn": 5.0,
+          "alarm": 10.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_34d2e3e4",
+          "type_id": "operating_hours",
+          "label": "Fired hours",
+          "channels": [
+            "SHAFT_SPEED"
+          ],
+          "params": {
+            "threshold": 1000.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "none",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_33f2df86",
+          "type_id": "cycle_count",
+          "label": "Start cycles",
+          "channels": [
+            "SHAFT_SPEED"
+          ],
+          "params": {
+            "low": 500.0,
+            "high": 5000.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "none",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_042e95ac",
+          "type_id": "exceedance_time",
+          "label": "EGT₃ > 600 °C",
+          "channels": [
+            "EGT_3"
+          ],
+          "params": {
+            "limit": 600.0
+          },
+          "window_s": 1.0,
+          "warn": 60.0,
+          "alarm": 300.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        }
+      ],
+      "models": [],
+      "plot": {
+        "channels": [
+          "LUBE_P",
+          "SHAFT_SPEED"
+        ],
+        "time_span_s": 30.0,
+        "spectrum_max_hz": 0,
+        "spectrum_log": true,
+        "spectrum_avg": 4
+      },
+      "speed_channel": "",
+      "nominal_rpm": 0.0,
+      "marker_pos": [
+        0.156,
+        0.83
+      ],
+      "color": "#2ed573"
+    }
+  ],
+  "logging": {
+    "directory": "../logs",
+    "file_prefix": "hums",
+    "rotate_minutes": 60.0,
+    "log_indicators": true
+  },
+  "plugin_dirs": [
+    "../plugins"
+  ],
+  "eval_interval_s": 0.5,
+  "ui": {}
+}

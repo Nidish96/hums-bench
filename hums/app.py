@@ -1,0 +1,38 @@
+"""Application entry point: ``python -m hums [project.hums.json]``."""
+from __future__ import annotations
+
+import argparse
+import sys
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="hums", description="HUMS Bench – health & usage monitoring")
+    ap.add_argument("project", nargs="?", help="project file (*.hums.json) to open")
+    ap.add_argument("--log", help="open an HDF5 log in offline mode")
+    ap.add_argument("--start", action="store_true", help="start acquisition immediately")
+    args, qt_args = ap.parse_known_args(argv)
+
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QIcon
+    from PySide6.QtWidgets import QApplication
+
+    import hums
+    from hums.ui import theme
+    from hums.ui.main_window import MainWindow
+
+    app = QApplication([sys.argv[0]] + qt_args)
+    app.setApplicationName(hums.APP_NAME)
+    app.setOrganizationName(hums.ORG_NAME)
+    theme.apply(app)
+    app.setWindowIcon(theme.icon("activity", theme.ACCENT, 64))
+    w = MainWindow(args.project)
+    w.show()
+    if args.log:
+        QTimer.singleShot(100, lambda: w.open_log(args.log))
+    elif args.start:
+        QTimer.singleShot(100, w.start_acquisition)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,91 @@
+# HUMS Bench
+
+A modular **Health & Usage Monitoring System** platform for engineering assets
+(compressors, combustors, turbines, bearings, lube systems…), built with **PySide6**,
+**pyqtgraph** and **NI-DAQmx**. Developed at IIT Madras.
+
+* **Online mode**: continuous acquisition from NI cDAQ / PXI (or the built-in simulator),
+  live analysis, alarms and HDF5 logging.
+* **Offline mode**: open recorded logs, replay them at 0.25×–50×, scrub, or analyse a
+  whole file in one go to build full-length trends.
+* **Build it in the GUI**: add channels, subcomponent tabs, fault/defect indicators and ML
+  models, place markers on your asset picture, and save or load the whole thing as a
+  `*.hums.json` project file.
+* **Plug-ins**: drop-in Python files for your own indicators and neural-network models
+  (LSTM RUL estimators, CNN classifiers, ONNX…). See
+  [`docs/MODEL_INTEGRATION.md`](docs/MODEL_INTEGRATION.md).
+
+![overview](docs/img/overview.png)
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+python run_hums.py                 # opens the demo gas-turbine project (simulated)
+```
+
+Press **Start** (F5), then drag the sliders in the *Simulator* panel (e.g. *Bearing
+outer-race defect*). Indicators, model outputs, overview markers and the event log react.
+Click a marker or card on the Overview to drill into that subcomponent.
+
+Other ways to launch:
+
+```bash
+python -m hums examples/demo_gas_turbine.hums.json --start
+python -m hums --log logs/hums_20261202_101500.h5      # straight into offline mode
+```
+
+For real hardware, install the **NI-DAQmx driver** from ni.com, then
+**Edit ▸ Hardware & acquisition ▸ NI-DAQmx**. Use *Discover devices* to list modules and
+physical channels.
+
+## Logo and asset image
+
+* **IIT Madras logo**: put the official file at `hums/assets/iitm_logo.svg` (or `.png`).
+  It is picked up automatically in the header and the About box. Until then a text badge
+  is shown.
+* **Asset image**: Overview ▸ *Asset image…* (PNG/JPG/SVG). Then click *Arrange markers* and
+  drag each subcomponent marker onto its spot. The positions are saved in the project. The
+  stub schematic is `hums/assets/asset_stub.svg`.
+
+## Concepts
+
+| Concept | What it is |
+|---|---|
+| **Task group** | One hardware sample clock (one DAQmx task). E.g. *Dynamic* 25.6 kS/s for accelerometers, *Thermal* 10 S/s for thermocouples. |
+| **Channel** | A physical sensor: DAQmx settings (accelerometer/IEPE/voltage/4–20 mA/thermocouple/RTD), units, scaling. |
+| **Subcomponent** | A tab (Compressor, Combustor, Turbine, …): a set of channels, an optional speed reference, indicators and models. |
+| **Indicator** | Turns a window of samples into one health number with warning/alarm thresholds (RMS, velocity ISO 20816, kurtosis, 1X/2X, bearing envelope BPFO/BPFI/BSF/FTF, combustion dynamics, pressure ratio, surge precursor, efficiency, EGT spread, usage counters, custom NumPy expression, …). |
+| **Model** | A plug-in ML model (classifier / RUL / anomaly / regressor) fed with raw windows and/or indicator histories. |
+
+Severity rolls up: indicator/model → subcomponent → asset (header pill).
+
+## Project layout
+
+```
+hums/
+  core/          config (project state), datahub (ring buffers), acquisition (sim + NI-DAQmx),
+                 engine (analysis thread, batch), logger (HDF5), playback, registry (plug-ins)
+  indicators/    indicator API + built-in library + DSP helpers
+  models/        model API + built-in demo models (exponential RUL, spectral classifier, z-score)
+  ui/            main window, overview, subcomponent tab, dialogs, panels, theme
+  assets/        stub asset schematic, logo slot
+plugins/         your plug-ins (examples: PyTorch LSTM RUL, ONNX classifier; templates/)
+examples/        demo project file
+docs/            MODEL_INTEGRATION.md, USER_GUIDE.md
+tests/           pytest suite for the core (no GUI needed)
+```
+
+## Log format
+
+HDF5 (`*.h5`), readable with h5py, MATLAB or HDFView:
+`/groups/<id>/data` holds `float32 [channels, samples]` with attributes `fs`, `t0`, `channels`
+and `units`. `/indicators/<subcomponent>/<label>` holds `[t, value]`. `/events` holds JSON
+strings. The root attribute `project` stores the full project configuration used for the
+recording, so a log is self-describing.
+
+## Tests
+
+```bash
+pytest -q
+```
