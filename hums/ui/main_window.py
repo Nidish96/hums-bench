@@ -38,7 +38,7 @@ from hums.ui.panels import EventsPanel, PlaybackBar, SimulatorPanel
 from hums.ui.subcomponent_tab import SubcomponentTab
 from hums.ui.test_data_tab import TestDataTab
 from hums.ui.widgets.common import LogoWidget, StatusPill
-from hums.ui.widgets.panel_host import DOCK_OPTIONS, Panel
+from hums.ui.widgets.panel_host import DOCK_OPTIONS, DockDropController, Panel, RButton
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT_FILTER = "HUMS project (*.hums.json *.json);;All files (*)"
@@ -109,7 +109,16 @@ class MainWindow(QMainWindow):
         v = QVBoxLayout(central)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(0)
-        v.addWidget(self._build_header())
+        # header lives in a fixed top toolbar so it spans the full width above any docked panels
+        from PySide6.QtWidgets import QToolBar
+        self.header_bar = QToolBar("Header")
+        self.header_bar.setObjectName("HeaderBar")
+        self.header_bar.setMovable(False)
+        self.header_bar.setFloatable(False)
+        self.header_bar.toggleViewAction().setVisible(False)
+        self.header_bar.setContextMenuPolicy(Qt.PreventContextMenu)
+        self.header_bar.addWidget(self._build_header())
+        self.addToolBar(Qt.TopToolBarArea, self.header_bar)
         self.playback = PlaybackBar(self.player)
         self.playback.open_requested.connect(self.open_log_dialog)
         self.playback.analyse_requested.connect(self.analyse_log)
@@ -141,6 +150,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self.overview = OverviewTab(self.project, self.trends)
+        self.overview.setMinimumSize(360, 300)
         self.overview.open_sub.connect(self.open_sub_tab)
         self.overview.marker_moved.connect(self._marker_moved)
         self.overview.image_changed.connect(self._set_image)
@@ -149,6 +159,7 @@ class MainWindow(QMainWindow):
 
         # docks
         self.channels_panel = ChannelSetupTab(self.project, self.hub)
+        self.channels_panel.setMinimumSize(360, 300)
         self.channels_panel.add_requested.connect(self.add_channel)
         self.channels_panel.batch_requested.connect(self.add_channels_batch)
         self.channels_panel.enabled_toggled.connect(self._channel_enabled)
@@ -168,11 +179,18 @@ class MainWindow(QMainWindow):
         self.test_tab.replay_requested.connect(self.replay_test_data)
         self.test_tab.analyse_requested.connect(lambda td: self.replay_test_data(td) and self.analyse_log())
         self.test_tab.status.connect(lambda m: self.statusBar().showMessage(m, 8000))
-        self.tabs.addTab(self.test_tab, theme.icon("upload", None, 14), "Test data")
+        from PySide6.QtWidgets import QScrollArea
+        self.test_page = QScrollArea()          # wide toolbar → scroll instead of widening the window
+        self.test_page.setWidgetResizable(True)
+        self.test_page.setFrameShape(QFrame.NoFrame)
+        self.test_page.setWidget(self.test_tab)
+        self.test_page.setMinimumSize(360, 300)
+        self.tabs.addTab(self.test_page, theme.icon("upload", None, 14), "Test data")
         self.setDockOptions(DOCK_OPTIONS)
         self.dock_events = self._dock("Events / alarms", self.events_panel, Qt.BottomDockWidgetArea)
         self.dock_sim = self._dock("Simulator – fault injection", self.sim_panel, Qt.RightDockWidgetArea)
-        self.dock_sim.setMinimumWidth(300)
+        self.dock_sim.setMinimumWidth(260)
+        self.dnd = DockDropController(self)        # drag panels by their header (no window moving)
         self.resizeDocks([self.dock_events], [190], Qt.Vertical)
         self._default_state = self.saveState()
 
@@ -226,10 +244,43 @@ class MainWindow(QMainWindow):
         self.removeDockWidget(dock)
         self.addDockWidget(area, dock)
         dock.show()
-        if area in (Qt.LeftDockWidgetArea, Qt.RightDockWidgetArea):
-            self.resizeDocks([dock], [420], Qt.Horizontal)
-        else:
-            self.resizeDocks([dock], [220], Qt.Vertical)
+        def size_it():
+            if area in (Qt.LeftDockWidgetArea, Qt.RightDockWidgetArea):
+                self.resizeDocks([dock], [max(320, min(460, self.width() // 3))], Qt.Horizontal)
+            else:
+                self.resizeDocks([dock], [max(150, min(230, self.height() // 4))], Qt.Vertical)
+        size_it()
+        QTimer.singleShot(0, self.fit_to_screen)
+        QTimer.singleShot(60, size_it)              # again once the window has settled
+
+    def fit_to_screen(self):
+        """Keep the whole window on the screen it is on (never larger than the available area)."""
+        if self.isFullScreen() or self.isMaximized():
+            return
+        scr = (self.screen() or QApplication.primaryScreen()).availableGeometry()
+        fg = self.frameGeometry()
+        dw, dh = fg.width() - self.width(), fg.height() - self.height()
+        w = min(self.width(), scr.width() - dw)
+        h = min(self.height(), scr.height() - dh)
+        if (w, h) != (self.width(), self.height()):
+            self.resize(w, h)
+        fg = self.frameGeometry()
+        x = min(max(fg.left(), scr.left()), scr.right() - fg.width() + 1)
+        y = min(max(fg.top(), scr.top()), scr.bottom() - fg.height() + 1)
+        if (x, y) != (fg.left(), fg.top()):
+            self.move(x, y)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        w = self.width()
+        for b in self.header.findChildren(RButton):
+            b.set_compact(w < 1600)
+        self.clock.setVisible(w >= 1480)
+        self.subtitle.setVisible(w >= 1150)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        QTimer.singleShot(0, self.fit_to_screen)
 
     def reset_tab_layout(self):
         w = self.tabs.currentWidget()
@@ -258,6 +309,8 @@ class MainWindow(QMainWindow):
         h = QFrame()
         h.setObjectName("Header")
         h.setFixedHeight(68)
+        h.setMinimumWidth(420)               # explicit: header collapses instead of widening the window
+        self.header = h
         lay = QHBoxLayout(h)
         lay.setContentsMargins(16, 8, 16, 8)
         lay.setSpacing(12)
@@ -270,21 +323,22 @@ class MainWindow(QMainWindow):
         col.setSpacing(0)
         t = QLabel(hums.APP_NAME)
         t.setObjectName("AppTitle")
-        self.subtitle = QLabel("Health & Usage Monitoring System")
+        from hums.ui.widgets.panel_host import ElidedLabel
+        self.subtitle = ElidedLabel("Health & Usage Monitoring System")
+        self.subtitle.setMinimumWidth(120)
         self.subtitle.setObjectName("AppSubtitle")
         col.addWidget(t)
         col.addWidget(self.subtitle)
-        lay.addLayout(col)
-        lay.addStretch(1)
+        lay.addLayout(col, 1)
 
-        wiz = QPushButton(theme.icon("bolt", theme.ACCENT_2), "Setup wizard")
+        wiz = RButton(theme.icon("bolt", theme.ACCENT_2), "Setup wizard")
         wiz.setToolTip("Guided setup: hardware, sensors, subcomponents, bearings & gears, indicators (Ctrl+Shift+N)")
         wiz.clicked.connect(self.run_wizard)
         lay.addWidget(wiz)
         lay.addSpacing(8)
-        self.btn_online = QPushButton(theme.icon("activity"), "Online")
+        self.btn_online = RButton(theme.icon("activity"), "Online")
         self.btn_online.setObjectName("SegmentLeft")
-        self.btn_offline = QPushButton(theme.icon("folder"), "Offline")
+        self.btn_offline = RButton(theme.icon("folder"), "Offline")
         self.btn_offline.setObjectName("SegmentRight")
         for b in (self.btn_online, self.btn_offline):
             b.setCheckable(True)
@@ -297,20 +351,20 @@ class MainWindow(QMainWindow):
         seg.addWidget(self.btn_offline)
         lay.addLayout(seg)
         lay.addSpacing(8)
-        self.btn_run = QPushButton(theme.icon("play", "#ffffff"), "Start")
+        self.btn_run = RButton(theme.icon("play", "#ffffff"), "Start")
         self.btn_run.setObjectName("Primary")
         self.btn_run.setMinimumWidth(110)
         self.btn_run.setToolTip("Start / stop acquisition (F5)")
         self.btn_run.clicked.connect(self.toggle_acquisition)
         lay.addWidget(self.btn_run)
-        self.btn_rec = QPushButton(theme.icon("record", "#ff4d4f"), "Record")
+        self.btn_rec = RButton(theme.icon("record", "#ff4d4f"), "Record")
         self.btn_rec.setObjectName("Record")
         self.btn_rec.setCheckable(True)
         self.btn_rec.setToolTip("Log raw data, indicators and events to HDF5 (F6)")
         self.btn_rec.toggled.connect(self.toggle_record)
         lay.addWidget(self.btn_rec)
         lay.addSpacing(8)
-        rep = QPushButton(theme.icon("report"), "Report")
+        rep = RButton(theme.icon("report"), "Report")
         rep.setToolTip("Generate a summary report of the test (PDF / HTML) – Ctrl+Shift+R")
         rep.clicked.connect(self.generate_report)
         lay.addWidget(rep)
@@ -432,6 +486,7 @@ class MainWindow(QMainWindow):
         ui = project.ui or {}
         if ui.get("state"):
             self.restoreState(QByteArray.fromBase64(ui["state"].encode()))
+            QTimer.singleShot(0, self.fit_to_screen)
         self.overview.host.restore_layout(ui.get("overview_layout", ""))
         self.channels_panel.host.restore_layout(ui.get("channels_layout", ""))
         self.set_layout_locked(getattr(self, "_layout_locked", False))
@@ -1227,7 +1282,7 @@ class MainWindow(QMainWindow):
 
     def import_test_data(self):
         """File ▸ Import test data: load into the Test data tab (time / frequency views)."""
-        self.tabs.setCurrentWidget(self.test_tab)
+        self.tabs.setCurrentWidget(self.test_page)
         self.test_tab.load_dialog()
 
     def replay_test_data(self, td) -> bool:
@@ -1256,7 +1311,7 @@ class MainWindow(QMainWindow):
     def open_log(self, path):
         if Path(path).suffix.lower() not in (".h5", ".hdf5") or not self._is_hums_log(path):
             # any other measurement file: import it, auto-map it to the project channels and replay
-            self.tabs.setCurrentWidget(self.test_tab)
+            self.tabs.setCurrentWidget(self.test_page)
             td = self.test_tab.load(path)
             if td is not None:
                 self.replay_test_data(td)

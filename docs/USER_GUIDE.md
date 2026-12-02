@@ -9,11 +9,20 @@ inside each subcomponent tab, the asset picture and the summary cards on the Ove
 groups, channel table and live preview on the Channels tab, and the *Events / alarms* and
 *Simulator* docks.
 
-* **Move:** drag a panel by its header (the ⠿ grip, or any empty part of the header). The drop
-  targets light up as you drag:
-  * an edge of the tab, to place it there
-  * the middle of another panel, to stack both as tabs
-  * outside the window, to float it as a separate window (handy on a second monitor)
+* **Move:** press on a panel's header (the ⠿ grip, or any empty part of the header) and drag. A
+  blue highlight shows where it will land; release to drop it there:
+  * the **left / right / top / bottom half of another panel** places it beside, above or below
+    that panel
+  * the **middle of another panel** stacks both as tabs
+  * near the **edge of the tab** (or of the window, for *Events* and *Simulator*) docks it along
+    that edge
+  * **outside the window** pops it out as a separate window (handy on a second monitor)
+
+  The panel itself does not follow the mouse while you drag: you see a faded preview plus the
+  highlighted target. This works the same on Windows, macOS, X11 and Wayland.
+* **Small screens:** the window never grows beyond the screen. On narrow windows the header
+  buttons shrink to icons (hover for their names), and a subcomponent's toolbar collapses into
+  one **Actions** menu.
 * **Float / dock:** use the ⧉ button, or double-click the header. A floated panel becomes a
   normal window with your system's title bar: move, resize or maximise it like any other
   window, or put it on a second monitor. To **put it back**, click the highlighted ⧉ button in
