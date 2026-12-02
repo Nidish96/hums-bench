@@ -8,15 +8,16 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from PySide6.QtCore import QByteArray, QSize, Qt, Signal
+from PySide6.QtCore import QByteArray, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtGui import QFontMetrics, QPainter
 from PySide6.QtWidgets import (QDockWidget, QFrame, QHBoxLayout, QLabel, QLayout, QMainWindow,
                                QMenu, QSizePolicy, QToolButton, QWidget)
 
 from hums.ui import theme
 
-DOCK_OPTIONS = (QMainWindow.AnimatedDocks | QMainWindow.AllowNestedDocks | QMainWindow.AllowTabbedDocks |
-                QMainWindow.GroupedDragging)
+# (no GroupedDragging: it floats panels inside an extra wrapper window that cannot get a native frame)
+DOCK_OPTIONS = QMainWindow.AnimatedDocks | QMainWindow.AllowNestedDocks | QMainWindow.AllowTabbedDocks
 
 
 class ElidedLabel(QLabel):
@@ -78,8 +79,8 @@ class PanelTitle(QFrame):
         self.float_btn = QToolButton()
         self.float_btn.setObjectName("PanelBtn")
         self.float_btn.setIcon(theme.icon("float", theme.MUTED, 14))
-        self.float_btn.setToolTip("Float / dock this panel")
-        self.float_btn.clicked.connect(lambda: dock.setFloating(not dock.isFloating()))
+        self.float_btn.setToolTip("Pop this panel out into its own window")
+        self.float_btn.clicked.connect(lambda: dock.dock_back() if dock.isFloating() else dock.setFloating(True))
         lay.addWidget(self.float_btn)
         self.close_btn = QToolButton()
         self.close_btn.setObjectName("PanelBtn")
@@ -88,14 +89,22 @@ class PanelTitle(QFrame):
         self.close_btn.clicked.connect(dock.close)
         lay.addWidget(self.close_btn)
 
+    def show_float_state(self, floating: bool):
+        self.float_btn.setIcon(theme.icon("dock" if floating else "float", theme.ACCENT_2 if floating else theme.MUTED, 14))
+        self.float_btn.setToolTip("Put this panel back into the main window (or double-click this header)"
+                                  if floating else "Pop this panel out into its own window")
+        self.grip.setVisible(not floating and self.float_btn.isVisible())
+
     def set_locked(self, locked: bool):
         self.grip.setVisible(not locked)
         self.float_btn.setVisible(not locked)
         self.close_btn.setVisible(not locked)
 
     def mouseDoubleClickEvent(self, e):
-        if self.float_btn.isVisible():
-            self.dock.setFloating(not self.dock.isFloating())
+        if self.dock.isFloating():
+            self.dock.dock_back()                 # always allowed, even when the layout is locked
+        elif self.float_btn.isVisible():
+            self.dock.setFloating(True)
 
 
 class Panel(QDockWidget):
@@ -108,6 +117,55 @@ class Panel(QDockWidget):
         self.setWidget(body)
         self.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetFloatable |
                          QDockWidget.DockWidgetClosable)
+        # A floating dock with a custom title bar is a frameless window that Qt has to move itself –
+        # which some window systems (e.g. Wayland) do not allow, so it can get stuck. Once the drag
+        # that floated it has ended, give it a normal native frame instead.
+        self._native_timer = QTimer(self)
+        self._native_timer.setInterval(60)
+        self._native_timer.timeout.connect(self._apply_native_frame)
+        self.topLevelChanged.connect(self._floating_changed)
+
+    def _floating_changed(self, floating: bool):
+        self.title_bar.show_float_state(floating)
+        if floating:
+            self._native_timer.start()
+        else:
+            self._native_timer.stop()
+
+    def _apply_native_frame(self):
+        from PySide6.QtWidgets import QApplication
+        if QApplication.mouseButtons() != Qt.NoButton:
+            return                                # still dragging – let Qt finish the drop first
+        self._native_timer.stop()
+        if not self.isFloating():
+            return
+        geo = self.geometry()
+        if self.windowFlags() & Qt.FramelessWindowHint or not (self.windowFlags() & Qt.WindowTitleHint):
+            self.setWindowFlags(Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint |
+                                Qt.WindowMinMaxButtonsHint)
+        self.setWindowTitle(self.windowTitle())
+        # a sensible window size (a docked strip can be 1800×190 – an awkward shape for a window)
+        geo.setSize(QSize(min(max(geo.width(), 640), 1100), min(max(geo.height(), 360), 900)))
+        self.setGeometry(geo)
+        self.ensure_on_screen()
+        self.show()
+        self.raise_()
+
+    def ensure_on_screen(self):
+        """Move a floating panel back onto a visible screen (e.g. after a monitor was unplugged)."""
+        g = self.frameGeometry()
+        scr = QGuiApplication.screenAt(g.center())
+        if scr is not None and scr.availableGeometry().intersected(g).height() > 60:
+            return
+        host = self.parentWidget().window() if self.parentWidget() else None
+        target = host.frameGeometry() if host is not None else QGuiApplication.primaryScreen().availableGeometry()
+        w, h = min(g.width(), target.width() - 40), min(g.height(), target.height() - 40)
+        self.setGeometry(target.center().x() - w // 2, target.center().y() - h // 2, w, h)
+
+    def dock_back(self):
+        self._native_timer.stop()
+        self.setFloating(False)
+        self.show()
 
     def set_locked(self, locked: bool):
         self.title_bar.set_locked(locked)
@@ -186,8 +244,7 @@ class PanelHost(QMainWindow):
 
     def reset_layout(self):
         for p in self.panels.values():
-            p.setFloating(False)
-            p.show()
+            p.dock_back()
         if self._default is not None:
             self.restoreState(self._default)
 
