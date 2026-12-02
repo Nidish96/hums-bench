@@ -168,17 +168,19 @@ class CalibrationEditor(QWidget):
     """
     changed = Signal()
 
-    def __init__(self, ch: ChannelConfig, parent=None, compact: bool = True):
+    def __init__(self, ch: ChannelConfig, parent=None, compact: bool = True, spin_width: int = 138):
         super().__init__(parent)
         self.ch = ch
+        self.setObjectName("CellEditor")
+        self.setAttribute(Qt.WA_StyledBackground, True)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(2, 0, 2, 0)
-        lay.setSpacing(4)
+        lay.setSpacing(8)
         k = ch.kind
         u = ch.units or "unit"
         if k in ("accelerometer", "iepe"):
             unit = "g" if k == "accelerometer" else u
-            self.sens = _dspin(ch.sensitivity, 0.001, 1e6, 3, f" mV/{unit}", 1.0,
+            self.sens = _dspin(ch.sensitivity, 0.001, 1e6, 2, f" mV/{unit}", 1.0,
                                "Sensitivity from the sensor's calibration certificate")
             self.sens.editingFinished.connect(self._sens)
             lay.addWidget(self.sens)
@@ -186,19 +188,19 @@ class CalibrationEditor(QWidget):
             lo = 0.004 * ch.scale + ch.offset
             hi = 0.020 * ch.scale + ch.offset
             lay.addWidget(QLabel("4 mA ="))
-            self.lo = _dspin(lo, -1e9, 1e9, 4, f" {u}", tip="Engineering value at 4 mA (transmitter range low)")
+            self.lo = _dspin(lo, -1e9, 1e9, 3, f" {u}", tip="Engineering value at 4 mA (transmitter range low)")
             lay.addWidget(self.lo)
             lay.addWidget(QLabel("20 mA ="))
-            self.hi = _dspin(hi, -1e9, 1e9, 4, f" {u}", tip="Engineering value at 20 mA (transmitter range high)")
+            self.hi = _dspin(hi, -1e9, 1e9, 3, f" {u}", tip="Engineering value at 20 mA (transmitter range high)")
             lay.addWidget(self.hi)
             self.lo.editingFinished.connect(self._range)
             self.hi.editingFinished.connect(self._range)
         elif k == "voltage":
             lay.addWidget(QLabel("×"))
-            self.sc = _dspin(ch.scale, -1e9, 1e9, 4, f" {u}/V", tip="Engineering units per volt")
+            self.sc = _dspin(ch.scale, -1e9, 1e9, 3, f" {u}/V", tip="Engineering units per volt")
             lay.addWidget(self.sc)
             lay.addWidget(QLabel("+"))
-            self.of = _dspin(ch.offset, -1e9, 1e9, 4, f" {u}", tip="Offset added after scaling")
+            self.of = _dspin(ch.offset, -1e9, 1e9, 3, f" {u}", tip="Offset added after scaling")
             lay.addWidget(self.of)
             self.sc.editingFinished.connect(self._lin)
             self.of.editingFinished.connect(self._lin)
@@ -225,6 +227,8 @@ class CalibrationEditor(QWidget):
         else:
             lay.addWidget(QLabel("–"))
         lay.addStretch(1)
+        for sp in self.findChildren(QDoubleSpinBox):
+            sp.setFixedWidth(spin_width)
 
     def _attr(self, attr, v):
         if getattr(self.ch, attr) != v:

@@ -263,7 +263,7 @@ class KinematicsEditor(QWidget):
         self.ft.setRowCount(len(cf))
         ref = rpm / 60.0 if rpm else 1.0
         for r, c in enumerate(cf):
-            col = {"shaft": theme.MUTED, "bearing": "#ff9f43", "gear": "#feca57"}.get(c.kind, theme.TEXT)
+            col = {"shaft": theme.MUTED, "bearing": theme.PLOT_COLORS[1], "gear": theme.PLOT_COLORS[6]}.get(c.kind, theme.TEXT)
             for k, v in enumerate([c.component, c.label, f"{c.hz:.2f}", f"{c.hz / ref:.3f}"]):
                 it = QTableWidgetItem(v)
                 if k == 1:

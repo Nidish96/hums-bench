@@ -27,7 +27,7 @@ PALETTES = {
                "#ff9ff3", "#c8d6e5"]),
     "light": dict(
         BG="#eef1f5", SURFACE="#ffffff", SURFACE_2="#f4f6f9", SURFACE_3="#e7ebf1", BORDER="#d6dce4",
-        BORDER_HI="#b8c2cf", TEXT="#18212c", MUTED="#5b6779", DISABLED="#a3adba", ACCENT="#2563eb",
+        BORDER_HI="#98a4b5", TEXT="#18212c", MUTED="#5b6779", DISABLED="#a3adba", ACCENT="#2563eb",
         ACCENT_2="#1d4ed8", SELECT="#dbe7ff", CHECKED="#dbe7ff", ALT_ROW="#f8fafc", SCROLL="#c3ccd8",
         HEADER_A="#ffffff", HEADER_B="#f5f8fc", DANGER_BG="#fde8e8", DANGER_BORDER="#f1a8a8",
         DANGER_TEXT="#b42318", REC_BG="#e03131", ICON_BG="#e3ecfd", LEGEND=(255, 255, 255, 220),
@@ -76,7 +76,25 @@ def legend_brush():
 _CHECK = (Path(__file__).resolve().parents[1] / "assets" / "check.svg").as_posix()
 
 
+def _arrow(direction: str, color: str) -> str:
+    """Path to a small chevron SVG in ``color`` (generated once per colour, used by the QSS
+    for spin-box buttons and combo-box drop-downs)."""
+    import tempfile
+    d = Path(tempfile.gettempdir()) / "hums_theme_icons"
+    d.mkdir(exist_ok=True)
+    f = d / f"chev_{direction}_{color.lstrip('#')}.svg"
+    if not f.exists():
+        pts = "6 9 12 15 18 9" if direction == "down" else "6 15 12 9 18 15"
+        f.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" '
+                     f'stroke="{color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'
+                     f'<polyline points="{pts}"/></svg>', encoding="utf-8")
+    return f.as_posix()
+
+
 def build_qss() -> str:
+    up, down = _arrow("up", MUTED), _arrow("down", MUTED)
+    up_h, down_h = _arrow("up", TEXT), _arrow("down", TEXT)
+    down_dis = _arrow("down", DISABLED)
     return f"""
 * {{ outline: 0; }}
 QWidget {{ background: {BG}; color: {TEXT}; font-size: 10pt; }}
@@ -128,7 +146,40 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit, QText
     background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 5px; padding: 4px 6px;
     selection-background-color: {ACCENT}; selection-color: white; }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus {{ border-color: {ACCENT}; }}
-QComboBox::drop-down {{ border: none; width: 18px; }}
+QComboBox {{ padding-right: 24px; }}
+QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 22px; border: none;
+                        background: transparent; }}
+QComboBox::down-arrow {{ image: url({down}); width: 11px; height: 11px; }}
+QComboBox::down-arrow:hover, QComboBox::down-arrow:on {{ image: url({down_h}); }}
+QComboBox::down-arrow:disabled {{ image: url({down_dis}); }}
+QAbstractSpinBox {{ padding-right: 20px; }}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
+    subcontrol-origin: border; width: 18px; border: none; background: transparent; }}
+QAbstractSpinBox::up-button {{ subcontrol-position: top right; border-top-right-radius: 5px; }}
+QAbstractSpinBox::down-button {{ subcontrol-position: bottom right; border-bottom-right-radius: 5px; }}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{ background: {SURFACE_3}; }}
+QAbstractSpinBox::up-arrow {{ image: url({up}); width: 9px; height: 9px; }}
+QAbstractSpinBox::down-arrow {{ image: url({down}); width: 9px; height: 9px; }}
+QAbstractSpinBox::up-arrow:hover {{ image: url({up_h}); }}
+QAbstractSpinBox::down-arrow:hover {{ image: url({down_h}); }}
+QAbstractSpinBox::up-arrow:disabled, QAbstractSpinBox::up-arrow:off {{ image: none; }}
+QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off {{ image: none; }}
+QDateTimeEdit::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 22px; border: none; }}
+QDateTimeEdit::down-arrow {{ image: url({down}); width: 11px; height: 11px; }}
+
+/* editors embedded in tables: borderless until hovered / focused, so rows stay clean */
+QTableWidget QAbstractSpinBox, QTableWidget QComboBox, QTableWidget QLineEdit {{
+    background: transparent; border: 1px solid transparent; border-radius: 4px; }}
+QTableWidget QAbstractSpinBox:hover, QTableWidget QComboBox:hover, QTableWidget QLineEdit:hover {{
+    border-color: {BORDER_HI}; background: {SURFACE}; }}
+QTableWidget QAbstractSpinBox:focus, QTableWidget QComboBox:focus, QTableWidget QLineEdit:focus {{
+    border-color: {ACCENT}; background: {SURFACE}; }}
+QWidget#CellEditor, QWidget#CellEditor QLabel {{ background: transparent; color: {MUTED}; }}
+QTableWidget QLabel {{ background: transparent; }}
+
+/* dialog tab pages use the dialog surface, not the window background */
+QDialog QTabWidget QStackedWidget, QDialog QTabWidget QStackedWidget > QWidget {{ background: {SURFACE}; }}
+QDialog QTabWidget::pane {{ border: 1px solid {BORDER}; border-radius: 6px; top: -1px; background: {SURFACE}; }}
 QComboBox QAbstractItemView {{ background: {SURFACE_2}; border: 1px solid {BORDER}; selection-background-color: {SELECT}; selection-color: {TEXT}; }}
 QCheckBox, QRadioButton {{ background: transparent; spacing: 6px; }}
 QCheckBox::indicator {{ width: 15px; height: 15px; border-radius: 3px; border: 1px solid {BORDER_HI}; background: {SURFACE_2}; }}
@@ -188,6 +239,7 @@ QFrame#WizSide {{ background: {BG}; border-right: 1px solid {BORDER}; }}
 QFrame#WizSide QLabel {{ border: none; background: transparent; }}
 QScrollArea {{ border: none; background: transparent; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
+QScrollArea > QWidget#qt_scrollarea_viewport {{ background: transparent; }}
 """
 
 

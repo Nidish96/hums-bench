@@ -287,7 +287,7 @@ class ChannelsPage(_Page):
         self.table.verticalHeader().setVisible(False)
         hh = self.table.horizontalHeader()
         hh.setSectionResizeMode(QHeaderView.Interactive)
-        for col, wdt in enumerate((110, 240, 170, 150, 60)):
+        for col, wdt in enumerate((130, 230, 175, 170, 50)):
             self.table.setColumnWidth(col, wdt)
         hh.setStretchLastSection(True)
         self.table.verticalHeader().setDefaultSectionSize(34)
@@ -354,7 +354,7 @@ class ChannelsPage(_Page):
             self.table.setCellWidget(r, 3, ph)
             self.table.setItem(r, 4, QTableWidgetItem(c.units))
             from hums.ui.widgets.editors import CalibrationEditor
-            self.table.setCellWidget(r, 5, CalibrationEditor(c))
+            self.table.setCellWidget(r, 5, CalibrationEditor(c, spin_width=118))
         self.table.blockSignals(False)
         if not getattr(self, "_connected", False):
             self.table.itemChanged.connect(self._edited)
@@ -878,7 +878,7 @@ class SetupWizard(QWizard):
     def __init__(self, current: Optional[ProjectState] = None, default_dir: Optional[Path] = None, parent=None):
         super().__init__(parent)
         self.setWindowTitle("HUMS Bench – setup wizard")
-        self.resize(1240, 820)
+        self.resize(1460, 880)
         self.setWizardStyle(QWizard.ModernStyle)
         self.setOption(QWizard.NoBackButtonOnStartPage, True)
         self.setOption(QWizard.HaveHelpButton, False)

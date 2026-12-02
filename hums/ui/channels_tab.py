@@ -110,6 +110,7 @@ class GroupCard(Card):
         lay.addLayout(top)
         for l in lines:
             x = QLabel(l)
+            x.setWordWrap(True)
             x.setProperty("muted", True)
             x.setStyleSheet("font-size: 9pt;")
             lay.addWidget(x)
@@ -189,6 +190,7 @@ class ChannelSetupTab(QWidget):
         ll.addWidget(hint)
         sc = QScrollArea()
         sc.setWidgetResizable(True)
+        sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.group_host = QWidget()
         self.group_lay = QVBoxLayout(self.group_host)
         self.group_lay.setContentsMargins(0, 0, 4, 0)
