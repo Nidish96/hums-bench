@@ -366,3 +366,92 @@ def test_suggestions_without_speed_on_real_hardware():
         s.indicators = [i for i in s.indicators if i.type_id != "operating_hours"]
     sugg = {c.type_id: c for c, _ in suggest_indicators(p, lube)}
     assert sugg["operating_hours"].params["threshold"] == 300.0      # 10 % of the 3000 rpm fallback
+
+
+# ------------------------------------------------------------------ test-data import
+def _test_signals(fs=10240.0, sec=3.0, f1=50.0):
+    t = np.arange(int(fs * sec)) / fs
+    acc = 0.5 * np.sin(2 * np.pi * f1 * t) + 0.01 * np.random.default_rng(0).standard_normal(len(t))
+    tach = 5.0 * ((t * f1) % 1.0 < 0.1)                  # once-per-rev pulse train
+    mic = 2.0 * np.sin(2 * np.pi * 220 * t)
+    return t, acc, tach, mic
+
+
+def test_import_csv_roles_rate_and_tacho(tmp_path):
+    from hums.core import testdata as tdm
+    t, acc, tach, mic = _test_signals()
+    f = tmp_path / "run.csv"
+    np.savetxt(f, np.column_stack([t, acc, tach, mic]), delimiter=",",
+               header="Time [s],Acc DE [g],Tacho,Mic1 [Pa]", comments="")
+    td = tdm.load_test_data(f)
+    assert [c.role for c in td.channels] == ["accelerometer", "tacho_pulse", "microphone"]
+    assert [c.units for c in td.channels] == ["g", "V", "Pa"]
+    assert td.channels[0].fs == pytest.approx(10240.0) and not td.fs_guessed
+    assert np.median(td.rpm()) == pytest.approx(3000.0, rel=0.01)
+    fr, a = tdm.spectrum(td.channels[0].values(), 10240.0, 8192)
+    assert fr[np.argmax(a)] == pytest.approx(50.0, abs=1.5)
+    assert a.max() == pytest.approx(0.5, rel=0.05)       # window-corrected peak amplitude
+
+
+def test_import_csv_without_time_uses_preamble_rate(tmp_path):
+    from hums.core import testdata as tdm
+    _, acc, _, mic = _test_signals()
+    f = tmp_path / "b.txt"
+    np.savetxt(f, np.column_stack([acc, mic]), delimiter=";", header="Sample rate: 10.24k\nacc1;mic", comments="")
+    td = tdm.load_test_data(f)
+    assert [c.fs for c in td.channels] == [10240.0, 10240.0] and not td.fs_guessed
+    assert [c.role for c in td.channels] == ["accelerometer", "microphone"]
+
+
+def test_import_mat_tdms_npz_and_hums_log_roundtrip(tmp_path):
+    import scipy.io as sio
+    from hums.core import testdata as tdm
+    _, acc, tach, _ = _test_signals()
+    sio.savemat(tmp_path / "c.mat", {"X097_DE_time": acc[:, None], "X097RPM": 1796})   # CWRU layout
+    td = tdm.load_test_data(tmp_path / "c.mat")
+    assert td.fs_guessed and {c.role for c in td.channels} == {"accelerometer", "tacho_rpm"}
+    sio.savemat(tmp_path / "d.mat", {"vib": acc, "fs": 10240.0})
+    assert tdm.load_test_data(tmp_path / "d.mat").channels[0].fs == 10240.0
+    np.savez(tmp_path / "e.npz", acc=acc, fs=10240.0)
+    assert tdm.load_test_data(tmp_path / "e.npz").channels[0].role == "accelerometer"
+    nptdms = pytest.importorskip("nptdms")
+    with nptdms.TdmsWriter(str(tmp_path / "f.tdms")) as w:
+        w.write_segment([nptdms.ChannelObject("G", "Accel X", acc, properties={"wf_increment": 1 / 10240.0,
+                                                                                  "unit_string": "g"}),
+                         nptdms.ChannelObject("G", "Keyphasor", tach, properties={"wf_increment": 1 / 10240.0}),
+                         nptdms.ChannelObject("S", "Temp1", np.full(30, 80.0), properties={"wf_increment": 0.1})])
+    td = tdm.load_test_data(tmp_path / "f.tdms")
+    assert [(c.role, c.fs) for c in td.channels] == [("accelerometer", 10240.0), ("tacho_pulse", 10240.0),
+                                                     ("temperature", 10.0)]
+    log = tdm.ImportedLog(td)
+    assert len(log.groups) == 2 and log.duration == pytest.approx(3.0)
+    # pulse tacho is replayed as rpm
+    g = next(g for g in log.groups.values() if "Keyphasor" in g["channels"])
+    assert np.median(log.read(g["id"], 0, g["n"])[g["channels"].index("Keyphasor")]) == pytest.approx(3000, rel=0.01)
+    tdm.save_hums_log(td, tmp_path / "f.h5")
+    back = tdm.load_test_data(tmp_path / "f.h5")
+    assert [c.name for c in back.channels] == ["Accel X", "Keyphasor", "Temp1"]
+    assert back.channels[1].units == "rpm"
+
+
+def test_imported_data_replays_through_project_and_batch(tmp_path):
+    """Simulator capture → CSV → import → auto-map → batch analysis, like a recorded log."""
+    from hums.core import testdata as tdm
+    p, hub = _hub_with_demo(3.0)
+    td = tdm.capture_hub(hub, p)
+    assert {c.role for c in td.channels} >= {"accelerometer", "tacho_rpm", "microphone", "temperature"}
+    files = tdm.save_csv(td, tmp_path / "cap.csv")
+    fast = next(f for f in files if "10240" in f.name)
+    td2 = tdm.load_test_data(fast)
+    for c in td2.channels:                 # forget the names: map by sensor type only
+        c.name = "col_" + c.name
+    n = tdm.auto_map(td2, p)
+    assert n == len(td2.channels)
+    td2.const_rpm = 9000.0
+    speed = sorted({s.speed_channel for s in p.subcomponents if s.speed_channel})
+    log = tdm.ImportedLog(td2, speed)
+    assert set(speed) <= set(log.channels())
+    out = batch_process(p, log, step_s=0.5)
+    gb = next(s for s in p.subcomponents if s.name == "Gearbox")
+    vals = [i for i in out[-1][gb.id].indicators]
+    assert all(i.severity != Severity.FAULT for i in vals), [(i.label, i.message) for i in vals]

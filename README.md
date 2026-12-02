@@ -10,6 +10,11 @@ A modular **Health & Usage Monitoring System** platform for engineering assets
 * **Channels tab**: one place for acquisition hardware, task groups and all sensor channels,
   with live values, a live signal preview for checking wiring and scaling, and batch-add from
   sensor presets.
+* **Test data tab**: load measurements from other systems (**TDMS, CSV/TXT, MAT, HDF5, NPZ,
+  WAV**) with accelerometer, tacho, microphone / pressure columns. View them in the **time and
+  frequency domain** (spectrum in Hz or orders, PSD, spectrogram, statistics), capture the
+  simulator for side-by-side comparison, and **replay** the file through every subcomponent tab,
+  indicator and model as if it came from the DAQ.
 * **Test reports**: *Report* (Ctrl+Shift+R) writes a PDF and a self-contained HTML summary of a
   test. It includes overall and per-subcomponent condition, indicator statistics (min / mean /
   max / end, time above limits), model outputs, usage, events, trend plots, pictures and the
@@ -60,6 +65,7 @@ Other ways to launch:
 ```bash
 python -m hums examples/demo_gas_turbine.hums.json --start
 python -m hums --log logs/hums_20261202_101500.h5      # straight into offline mode
+python -m hums --data measurements/run_042.tdms         # load a test-data file (TDMS/CSV/MAT…)
 ```
 
 For real hardware, install the **NI-DAQmx driver** from ni.com, then

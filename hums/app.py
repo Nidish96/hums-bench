@@ -9,6 +9,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="hums", description="HUMS Bench – health & usage monitoring")
     ap.add_argument("project", nargs="?", help="project file (*.hums.json) to open")
     ap.add_argument("--log", help="open an HDF5 log in offline mode")
+    ap.add_argument("--data", help="load a test-data file (TDMS, CSV, MAT, HDF5, NPZ, WAV) into the Test data tab")
     ap.add_argument("--start", action="store_true", help="start acquisition immediately")
     args, qt_args = ap.parse_known_args(argv)
 
@@ -31,6 +32,8 @@ def main(argv=None):
     w.show()
     if args.log:
         QTimer.singleShot(100, lambda: w.open_log(args.log))
+    elif args.data:
+        QTimer.singleShot(100, lambda: (w.tabs.setCurrentWidget(w.test_tab), w.test_tab.load(args.data)))
     elif args.start:
         QTimer.singleShot(100, w.start_acquisition)
     elif not args.project:

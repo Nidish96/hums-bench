@@ -22,6 +22,8 @@
     analysis, and logs a notice in the event list. Select a channel to see its **live
   preview** (waveform, mean, RMS, min/max, peak-peak). This is the quickest way to check wiring,
   polarity and scaling.
+* **Test data tab**: load measurement files from other systems and inspect them in the time and
+  frequency domain (see [Test data](#test-data) below).
 * **Overview tab**: KPI tiles (asset health, active alarms, warnings, data time, source), the
   asset picture with live status markers, and one *at-a-glance* card per subcomponent showing
   its worst issues, key indicators with sparklines, and model outputs. Click any marker or card
@@ -125,6 +127,58 @@ Click the ☀ / ☾ button at the right of the header, or *View ▸ Toggle light
   the trend plots. This is useful for reviewing long tests or validating a new model against
   run-to-failure data.
 
+## Test data
+
+The **Test data** tab (File ▸ *Import test data…*, Ctrl+I, or drag a file onto the tab) reads
+measurements recorded by other systems:
+
+| Format | Notes |
+|---|---|
+| **TDMS** (LabVIEW, FlexLogger, DIAdem) | sample rate from `wf_increment`, units from `unit_string`; several groups / rates are fine |
+| **CSV / TXT / TSV / DAT** | one column per channel; a time column (`Time`, `t`, `sec`…) gives the sample rate, or a `# fs = 25600` / `Sample rate: 25.6k` line above the data; units as `Acc1 [g]` or `Acc1 (g)` |
+| **MAT** (v4–v7.3) | vectors, `n×k` matrices and structs; sample rate from `fs` / `Fs` / `sample_rate` or a time vector; speed scalars such as `X097RPM` (CWRU bearing data) become a constant tacho |
+| **HDF5** | HUMS Bench logs and generic files (numeric datasets, `fs` attribute) |
+| **NPZ**, **WAV** | NumPy archives; WAV for microphones |
+
+![test data](img/test_data.png)
+
+If the file carries no sample rate, enter it under **Sample rate** and press *Apply to all*.
+
+**Channels in file.** Each column gets a **role**, guessed from its name, units and shape:
+*Accelerometer*, *Tacho – speed (rpm)*, *Tacho – pulse train*, *Microphone / dynamic pressure*,
+*Pressure*, *Temperature* or *Other*. Change it in the table if the guess is wrong; units and names
+are editable too. Pulse-train tachos (keyphasor, once-per-rev mark, encoder) are converted to rpm
+with the **Tacho pulses / rev** setting. For files without a tacho, **Speed if no tacho** sets a
+constant shaft speed (pre-filled from the project or simulator speed).
+
+**Time and frequency domain.** The strip at the top shows the whole record; drag the shaded
+window to choose what is analysed. Below it:
+
+* **Time domain**: the ticked (*Plot*) channels, one plot each with linked time axes, or
+  *Overlay in one plot*. Peaks are kept when long records are decimated for display.
+* **Frequency domain**: Welch-averaged **spectrum** (peak or RMS amplitude, PSD, dB) with a choice
+  of window (Hann, flat-top for accurate amplitudes, Hamming, rectangular) and FFT length, a **Hz or
+  order** axis, and 1X…10X shaft-speed markers. The cursor read-out gives frequency and order.
+  **Spectrogram** shows the time–frequency map of the first plotted channel (run-ups, coast-downs).
+* **Statistics** of the window: mean, RMS, peak-peak, crest factor, kurtosis and dominant frequency.
+
+**Working with the simulator and the rest of HUMS Bench.**
+
+* **Capture from simulator** (or *Capture live buffers* on real hardware) copies what is in the
+  buffers into the tab, so simulator data, DAQ data and imported files are analysed the same way.
+  Inject a fault in the Simulator dock, capture, and compare the spectrum with your measured data.
+* **→ Project channel** maps each column onto a channel of the current project. *Auto-map* matches
+  by name first, then by type (first accelerometer column → first vibration channel, tacho → speed
+  channel…).
+* **Replay in HUMS** plays the mapped channels through offline mode. Every subcomponent tab,
+  indicator, model, alarm and the test report then work on the measured data exactly as on
+  simulator data. **Analyse whole file** does the same and builds full-length trends.
+  *File ▸ Open log* (offline mode) also accepts these files and replays them directly.
+* **Export** saves the data as a HUMS log (`.h5`, opens later with *Open log*), as CSV with a time
+  column (re-importable; one file per sample rate), or the plotted spectra as CSV.
+
+From the command line: `python -m hums --data measurements/run_042.tdms`.
+
 ## Investigating a problem
 
 1. The header pill, the tab dots and the overview markers turn amber (warning) or red (alarm).
@@ -148,6 +202,7 @@ Click the ☀ / ☾ button at the right of the header, or *View ▸ Toggle light
 | Ctrl+S / Ctrl+Shift+S | Save / save as |
 | Ctrl+O | Open project |
 | Ctrl+L | Open log |
+| Ctrl+I | Import test data (TDMS / CSV / MAT…) |
 | Ctrl+T | Add subcomponent |
 | Ctrl+R | Reload plug-ins |
 | Ctrl+Shift+N | Setup wizard |

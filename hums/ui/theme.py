@@ -367,6 +367,7 @@ _ICONS = {
     "chevron": '<polyline points="9 6 15 12 9 18"/>',
     "wave": '<path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0"/>',
     "bolt": '<polygon points="13 2 4 14 11 14 10 22 20 9 13 9 13 2"/>',
+    "upload": '<path d="M12 20V8"/><polyline points="7 13 12 8 17 13"/><path d="M4 4h16"/>',
     "download": '<path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/>',
     "skip_back": '<polygon points="19 5 9 12 19 19" fill="C" stroke="none"/><line x1="5" y1="5" x2="5" y2="19"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
