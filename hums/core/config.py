@@ -77,6 +77,7 @@ class ChannelConfig:
 class HardwareConfig:
     backend: str = "simulated"         # "simulated" | "nidaqmx"
     groups: List[TaskGroupConfig] = field(default_factory=list)
+    sim_rpm: float = 9000.0            # reference shaft speed used by the simulator
 
 
 # --------------------------------------------------------------------------- analysis
@@ -122,6 +123,49 @@ class PlotConfig:
     spectrum_avg: int = 4
 
 
+# --------------------------------------------------------------------------- machinery kinematics
+SUBCOMPONENT_KINDS = {
+    "generic": "Generic",
+    "compressor": "Compressor",
+    "combustor": "Combustor",
+    "turbine": "Turbine",
+    "gearbox": "Gearbox",
+    "bearing": "Bearing housing",
+    "motor": "Motor / generator",
+    "pump": "Pump / fan",
+    "lube": "Lube system",
+}
+
+
+@dataclass
+class BearingConfig:
+    """A rolling-element bearing. Geometry from the manufacturer's catalogue; or enter the
+    defect frequency *orders* directly (multiples of shaft speed) when the catalogue gives
+    those instead (leave 0 to compute from geometry)."""
+    name: str = "Bearing"
+    designation: str = ""              # e.g. "SKF 6205"
+    n_balls: int = 9
+    ball_d: float = 7.94               # mm
+    pitch_d: float = 39.04             # mm
+    contact_deg: float = 0.0
+    shaft_ratio: float = 1.0           # shaft speed / subcomponent reference speed
+    bpfo: float = 0.0                  # optional order overrides
+    bpfi: float = 0.0
+    bsf: float = 0.0
+    ftf: float = 0.0
+    location: str = ""                 # free text, e.g. "turbine DE"
+
+
+@dataclass
+class GearStageConfig:
+    """One gear mesh: driving gear (z_in teeth) on the input shaft meshing with z_out."""
+    name: str = "Stage 1"
+    z_in: int = 23
+    z_out: int = 67
+    shaft_ratio: float = 1.0           # input-shaft speed / subcomponent reference speed
+    planetary: bool = False            # reserved for future epicyclic support
+
+
 @dataclass
 class SubcomponentConfig:
     id: str = field(default_factory=lambda: new_id("sub_"))
@@ -135,6 +179,9 @@ class SubcomponentConfig:
     nominal_rpm: float = 0.0           # used when no speed channel
     marker_pos: List[float] = field(default_factory=lambda: [0.5, 0.5])  # normalised on asset image
     color: str = "#4ea1ff"
+    kind: str = "generic"              # see SUBCOMPONENT_KINDS (drives indicator suggestions)
+    bearings: List[BearingConfig] = field(default_factory=list)
+    gears: List[GearStageConfig] = field(default_factory=list)
 
 
 @dataclass
@@ -216,6 +263,8 @@ _NESTED = {
     ("SubcomponentConfig", "indicators"): [IndicatorConfig],
     ("SubcomponentConfig", "models"): [ModelConfig],
     ("SubcomponentConfig", "plot"): PlotConfig,
+    ("SubcomponentConfig", "bearings"): [BearingConfig],
+    ("SubcomponentConfig", "gears"): [GearStageConfig],
 }
 
 

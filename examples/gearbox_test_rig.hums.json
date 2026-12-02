@@ -1,0 +1,711 @@
+{
+  "schema_version": 1,
+  "name": "Gearbox test rig (simulated)",
+  "description": "Motor (1500 rpm) → 23/67 single-stage gearbox → load.",
+  "asset_image": "",
+  "hardware": {
+    "backend": "simulated",
+    "groups": [
+      {
+        "id": "grp_86836b2b",
+        "name": "Dynamic (NI 9234)",
+        "sample_rate": 10240.0,
+        "read_block_s": 0.1,
+        "buffer_s": 20.0,
+        "clock_source": ""
+      },
+      {
+        "id": "grp_4f607d95",
+        "name": "Process (NI 9215)",
+        "sample_rate": 100.0,
+        "read_block_s": 0.1,
+        "buffer_s": 120.0,
+        "clock_source": ""
+      },
+      {
+        "id": "grp_d87b328e",
+        "name": "Thermal (NI 9213)",
+        "sample_rate": 10.0,
+        "read_block_s": 0.2,
+        "buffer_s": 300.0,
+        "clock_source": ""
+      }
+    ],
+    "sim_rpm": 1500.0
+  },
+  "channels": [
+    {
+      "id": "ch_af04d22b",
+      "name": "MOTOR_DE_ACC",
+      "group_id": "grp_86836b2b",
+      "physical_channel": "cDAQ1Mod1/ai0",
+      "kind": "accelerometer",
+      "sensor_class": "vibration",
+      "units": "g",
+      "description": "",
+      "enabled": true,
+      "min_val": -50,
+      "max_val": 50,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "vibration",
+        "level": 0.12,
+        "noise": 0.03,
+        "faults": [
+          "imbalance"
+        ]
+      }
+    },
+    {
+      "id": "ch_7a45a89a",
+      "name": "GBX_IN_ACC",
+      "group_id": "grp_86836b2b",
+      "physical_channel": "cDAQ1Mod1/ai1",
+      "kind": "accelerometer",
+      "sensor_class": "vibration",
+      "units": "g",
+      "description": "",
+      "enabled": true,
+      "min_val": -50,
+      "max_val": 50,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "vibration",
+        "level": 0.08,
+        "noise": 0.03,
+        "z_in": 23,
+        "mesh_level": 0.35,
+        "faults": [
+          "gear",
+          "bearing"
+        ],
+        "bpfo_order": 3.585,
+        "resonance": 3000
+      }
+    },
+    {
+      "id": "ch_17d6290b",
+      "name": "GBX_OUT_ACC",
+      "group_id": "grp_86836b2b",
+      "physical_channel": "cDAQ1Mod1/ai2",
+      "kind": "accelerometer",
+      "sensor_class": "vibration",
+      "units": "g",
+      "description": "",
+      "enabled": true,
+      "min_val": -50,
+      "max_val": 50,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "vibration",
+        "level": 0.06,
+        "noise": 0.03,
+        "z_in": 67,
+        "mesh_level": 0.2,
+        "speed_ratio": 0.34328358208955223,
+        "faults": [
+          "degradation"
+        ],
+        "bpfo_order": 3.053,
+        "resonance": 3300
+      }
+    },
+    {
+      "id": "ch_e0fb260c",
+      "name": "TACHO",
+      "group_id": "grp_4f607d95",
+      "physical_channel": "cDAQ1Mod2/ai0",
+      "kind": "voltage",
+      "sensor_class": "speed",
+      "units": "rpm",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 10,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 300.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "speed",
+        "noise": 1.0
+      }
+    },
+    {
+      "id": "ch_dabe18bb",
+      "name": "GBX_OIL_T",
+      "group_id": "grp_d87b328e",
+      "physical_channel": "cDAQ1Mod3/ai0",
+      "kind": "thermocouple",
+      "sensor_class": "temperature",
+      "units": "°C",
+      "description": "",
+      "enabled": true,
+      "min_val": 0,
+      "max_val": 200,
+      "terminal_config": "DEFAULT",
+      "sensitivity": 100.0,
+      "excitation_current": 0.004,
+      "tc_type": "K",
+      "rtd_type": "PT_3851",
+      "rtd_wires": 3,
+      "scale": 1.0,
+      "offset": 0.0,
+      "sim": {
+        "profile": "temperature",
+        "level": 55,
+        "noise": 0.2,
+        "fault": "degradation",
+        "fault_span": 25
+      }
+    }
+  ],
+  "subcomponents": [
+    {
+      "id": "sub_426b4064",
+      "name": "Motor",
+      "description": "",
+      "channels": [
+        "MOTOR_DE_ACC",
+        "TACHO"
+      ],
+      "indicators": [
+        {
+          "id": "ind_75e4f410",
+          "type_id": "velocity_rms",
+          "label": "MOTOR DE velocity",
+          "channels": [
+            "MOTOR_DE_ACC"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": 4.5,
+          "alarm": 7.1,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_5b572b52",
+          "type_id": "kurtosis",
+          "label": "MOTOR DE kurtosis",
+          "channels": [
+            "MOTOR_DE_ACC"
+          ],
+          "params": {
+            "f_lo": 2048.0,
+            "f_hi": 4505.6
+          },
+          "window_s": 1.0,
+          "warn": 4.0,
+          "alarm": 6.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_a45237b4",
+          "type_id": "order_amplitude",
+          "label": "MOTOR DE 1X",
+          "channels": [
+            "MOTOR_DE_ACC"
+          ],
+          "params": {
+            "order": 1.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_4bc2c72a",
+          "type_id": "order_amplitude",
+          "label": "MOTOR DE 2X",
+          "channels": [
+            "MOTOR_DE_ACC"
+          ],
+          "params": {
+            "order": 2.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_77588c9d",
+          "type_id": "operating_hours",
+          "label": "Operating hours",
+          "channels": [
+            "TACHO"
+          ],
+          "params": {
+            "threshold": 150.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "none",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_1718799c",
+          "type_id": "cycle_count",
+          "label": "Start cycles",
+          "channels": [
+            "TACHO"
+          ],
+          "params": {
+            "low": 75.0,
+            "high": 750.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "none",
+          "show_on_overview": true,
+          "enabled": true
+        }
+      ],
+      "models": [],
+      "plot": {
+        "channels": [
+          "MOTOR_DE_ACC"
+        ],
+        "time_span_s": 0.2,
+        "spectrum_max_hz": 500,
+        "spectrum_log": true,
+        "spectrum_avg": 4
+      },
+      "speed_channel": "TACHO",
+      "nominal_rpm": 0.0,
+      "marker_pos": [
+        0.22,
+        0.5
+      ],
+      "color": "#4ea1ff",
+      "kind": "motor",
+      "bearings": [],
+      "gears": []
+    },
+    {
+      "id": "sub_46326802",
+      "name": "Gearbox",
+      "description": "Single-stage spur gearbox, 23T pinion on the input shaft, 67T wheel.",
+      "channels": [
+        "GBX_IN_ACC",
+        "GBX_OUT_ACC",
+        "GBX_OIL_T",
+        "TACHO"
+      ],
+      "indicators": [
+        {
+          "id": "ind_390432fd",
+          "type_id": "velocity_rms",
+          "label": "GBX IN velocity",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": 4.5,
+          "alarm": 7.1,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_5e832e21",
+          "type_id": "kurtosis",
+          "label": "GBX IN kurtosis",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "f_lo": 2048.0,
+            "f_hi": 4505.6
+          },
+          "window_s": 1.0,
+          "warn": 4.0,
+          "alarm": 6.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_56193292",
+          "type_id": "order_amplitude",
+          "label": "GBX IN 1X",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "order": 1.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_ccc7038b",
+          "type_id": "order_amplitude",
+          "label": "GBX IN 2X",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "order": 2.0
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_8309c94e",
+          "type_id": "velocity_rms",
+          "label": "GBX OUT velocity",
+          "channels": [
+            "GBX_OUT_ACC"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": 4.5,
+          "alarm": 7.1,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_1a3f91c0",
+          "type_id": "kurtosis",
+          "label": "GBX OUT kurtosis",
+          "channels": [
+            "GBX_OUT_ACC"
+          ],
+          "params": {
+            "f_lo": 2048.0,
+            "f_hi": 4505.6
+          },
+          "window_s": 1.0,
+          "warn": 4.0,
+          "alarm": 6.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_6ce8f638",
+          "type_id": "envelope_rms",
+          "label": "GBX IN envelope",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {},
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_f875debc",
+          "type_id": "bearing_defect",
+          "label": "Input DE BPFO",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "bearing": "Input DE",
+            "defect": "BPFO"
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_5d83f9d2",
+          "type_id": "bearing_defect",
+          "label": "Input DE BPFI",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "bearing": "Input DE",
+            "defect": "BPFI"
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_50f01ab2",
+          "type_id": "bearing_defect",
+          "label": "Output DE BPFO",
+          "channels": [
+            "GBX_OUT_ACC"
+          ],
+          "params": {
+            "bearing": "Output DE",
+            "defect": "BPFO"
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_cd48a5b6",
+          "type_id": "bearing_defect",
+          "label": "Output DE BPFI",
+          "channels": [
+            "GBX_OUT_ACC"
+          ],
+          "params": {
+            "bearing": "Output DE",
+            "defect": "BPFI"
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_a5af0aaf",
+          "type_id": "gear_mesh_amplitude",
+          "label": "Stage 1 GMF",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "gear": "Stage 1",
+            "harmonic": 1
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_de8b07c0",
+          "type_id": "gear_ser",
+          "label": "Stage 1 SER (pinion)",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "gear": "Stage 1",
+            "shaft": "input",
+            "n_sidebands": 3
+          },
+          "window_s": 1.0,
+          "warn": 1.0,
+          "alarm": 2.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_642b8740",
+          "type_id": "gear_ser",
+          "label": "Stage 1 SER (wheel)",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "gear": "Stage 1",
+            "shaft": "output",
+            "n_sidebands": 3
+          },
+          "window_s": 1.0,
+          "warn": 1.0,
+          "alarm": 2.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_9244e229",
+          "type_id": "gear_residual_kurtosis",
+          "label": "Stage 1 residual kurtosis",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "gear": "Stage 1"
+          },
+          "window_s": 1.0,
+          "warn": 4.0,
+          "alarm": 6.0,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_abc56803",
+          "type_id": "gear_fm0",
+          "label": "Stage 1 FM0",
+          "channels": [
+            "GBX_IN_ACC"
+          ],
+          "params": {
+            "gear": "Stage 1"
+          },
+          "window_s": 1.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        },
+        {
+          "id": "ind_3de12a06",
+          "type_id": "statistic",
+          "label": "GBX OIL T temp",
+          "channels": [
+            "GBX_OIL_T"
+          ],
+          "params": {},
+          "window_s": 5.0,
+          "warn": null,
+          "alarm": null,
+          "direction": "high",
+          "show_on_overview": true,
+          "enabled": true
+        },
+        {
+          "id": "ind_ba060eb2",
+          "type_id": "rate_of_change",
+          "label": "GBX OIL T rate",
+          "channels": [
+            "GBX_OIL_T"
+          ],
+          "params": {},
+          "window_s": 30.0,
+          "warn": 5.0,
+          "alarm": 10.0,
+          "direction": "high",
+          "show_on_overview": false,
+          "enabled": true
+        }
+      ],
+      "models": [],
+      "plot": {
+        "channels": [
+          "GBX_IN_ACC"
+        ],
+        "time_span_s": 0.1,
+        "spectrum_max_hz": 2000,
+        "spectrum_log": true,
+        "spectrum_avg": 4
+      },
+      "speed_channel": "TACHO",
+      "nominal_rpm": 0.0,
+      "marker_pos": [
+        0.55,
+        0.5
+      ],
+      "color": "#feca57",
+      "kind": "gearbox",
+      "bearings": [
+        {
+          "name": "Input DE",
+          "designation": "6205-2RS",
+          "n_balls": 9,
+          "ball_d": 7.94,
+          "pitch_d": 39.04,
+          "contact_deg": 0.0,
+          "shaft_ratio": 1.0,
+          "bpfo": 0.0,
+          "bpfi": 0.0,
+          "bsf": 0.0,
+          "ftf": 0.0,
+          "location": "GBX_IN"
+        },
+        {
+          "name": "Output DE",
+          "designation": "6203-2RS",
+          "n_balls": 8,
+          "ball_d": 6.75,
+          "pitch_d": 28.5,
+          "contact_deg": 0.0,
+          "shaft_ratio": 0.34328358208955223,
+          "bpfo": 0.0,
+          "bpfi": 0.0,
+          "bsf": 0.0,
+          "ftf": 0.0,
+          "location": "GBX_OUT"
+        }
+      ],
+      "gears": [
+        {
+          "name": "Stage 1",
+          "z_in": 23,
+          "z_out": 67,
+          "shaft_ratio": 1.0,
+          "planetary": false
+        }
+      ]
+    }
+  ],
+  "logging": {
+    "directory": "../logs",
+    "file_prefix": "hums",
+    "rotate_minutes": 60.0,
+    "log_indicators": true
+  },
+  "plugin_dirs": [
+    "../plugins"
+  ],
+  "eval_interval_s": 0.5,
+  "ui": {}
+}

@@ -107,7 +107,8 @@ class ModelCard(Card):
                     bar._pct = pct
                     self.bars[name] = bar
                 b = self.bars[name]
-                b.setValue(int(p * 1000))
+                p = float(p) if p is not None and math.isfinite(p) else 0.0
+                b.setValue(int(round(p * 1000)))
                 b._pct.setText(f"{100 * p:.0f}%")
                 c = theme.sev_color(r.severity) if name == out.label else "#3a5a85"
                 b.setStyleSheet(f"QProgressBar::chunk {{ background: {c}; border-radius: 4px; }}")
@@ -131,6 +132,9 @@ class SubcomponentTab(QWidget):
     request_edit_model = Signal(str, str)
     request_delete_model = Signal(str, str)
     plot_config_changed = Signal()
+    request_kinematics = Signal(str)
+    request_suggest = Signal(str)
+    request_baseline = Signal(str)
 
     def __init__(self, project: ProjectState, sub: SubcomponentConfig, hub: DataHub, trends: TrendStore,
                  parent=None):
@@ -173,7 +177,10 @@ class SubcomponentTab(QWidget):
         head.addStretch(1)
         head.addWidget(_tool("plus", "Add a fault/defect indicator", lambda: self.request_add_indicator.emit(self.sub.id), "Indicator"))
         head.addWidget(_tool("brain", "Add an ML model (classifier / RUL / anomaly)", lambda: self.request_add_model.emit(self.sub.id), "Model"))
-        head.addWidget(_tool("settings", "Edit subcomponent (name, channels, speed reference)", lambda: self.request_edit.emit(self.sub.id), "Configure"))
+        head.addWidget(_tool("bolt", "Suggest indicators from sensors, type, bearings and gears", lambda: self.request_suggest.emit(self.sub.id), "Suggest"))
+        head.addWidget(_tool("gauge", "Derive thresholds from healthy-state statistics", lambda: self.request_baseline.emit(self.sub.id), "Baseline"))
+        head.addWidget(_tool("cpu", "Bearings & gears: geometry, tooth counts, defect / mesh frequencies", lambda: self.request_kinematics.emit(self.sub.id), "Kinematics"))
+        head.addWidget(_tool("settings", "Edit subcomponent (name, type, channels, speed reference)", lambda: self.request_edit.emit(self.sub.id), "Configure"))
         root.addLayout(head)
 
         # ---------------- body
@@ -230,9 +237,18 @@ class SubcomponentTab(QWidget):
         lab.setObjectName("SectionTitle")
         bar.addWidget(lab)
         bar.addStretch(1)
-        self.orders_cb = QCheckBox("Shaft orders")
-        self.orders_cb.setChecked(True)
-        bar.addWidget(self.orders_cb)
+        self.marker_btn = QPushButton(theme.icon("activity"), "Markers")
+        self.marker_btn.setToolTip("Overlay shaft orders, bearing defect frequencies and gear mesh / sidebands")
+        mm = QMenu(self)
+        self.marker_acts = {}
+        for key, text in (("shaft", "Shaft orders (1X…6X)"), ("bearing", "Bearing defect frequencies"),
+                          ("gear", "Gear mesh harmonics"), ("sideband", "Gear sidebands (±f_in)")):
+            a = mm.addAction(text)
+            a.setCheckable(True)
+            a.setChecked(key != "sideband")
+            self.marker_acts[key] = a
+        self.marker_btn.setMenu(mm)
+        bar.addWidget(self.marker_btn)
         self.log_cb = QCheckBox("dB")
         self.log_cb.setToolTip("Show amplitude in dB (20·log10)")
         self.log_cb.toggled.connect(self._plot_cfg)
@@ -250,10 +266,15 @@ class SubcomponentTab(QWidget):
         theme.style_plot(self.sp, "frequency [Hz]", "amplitude")
         sl.addWidget(self.sp, 1)
         self._order_lines = []
-        for k in range(1, 7):
-            ln = pg.InfiniteLine(angle=90, movable=False,
-                                 pen=pg.mkPen(QColor(255, 255, 255, 70), width=1, style=Qt.DashLine),
-                                 label=f"{k}X", labelOpts={"position": 0.92, "color": theme.MUTED})
+        self._marker_style = {
+            "shaft": (QColor(255, 255, 255, 70), theme.MUTED, 0.93),
+            "bearing": (QColor(255, 159, 67, 150), "#ff9f43", 0.80),
+            "gear": (QColor(254, 202, 87, 170), "#feca57", 0.67),
+            "sideband": (QColor(254, 202, 87, 70), "#8a7a3a", 0.55),
+        }
+        for k in range(60):
+            ln = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen(QColor(255, 255, 255, 70), width=1, style=Qt.DashLine),
+                                 label="", labelOpts={"position": 0.92, "color": theme.MUTED, "rotateAxis": (1, 0)})
             ln.setVisible(False)
             self.sp.addItem(ln, ignoreBounds=True)
             self._order_lines.append(ln)
@@ -551,10 +572,36 @@ class SubcomponentTab(QWidget):
                     a = 20 * np.log10(np.maximum(a, 1e-9))
                 self._sp_curves[c].setData(f[m], a[m])
                 fmax_seen = max(fmax_seen, f[m][-1] if m.any() else 0)
-        show = self.orders_cb.isChecked() and rpm
-        for k, ln in enumerate(self._order_lines, start=1):
-            if show and k * rpm / 60 <= (fmax_cfg or fmax_seen or 1e9):
-                ln.setPos(k * rpm / 60.0)
+        self._update_markers(rpm, fmax_cfg or fmax_seen or 1e9)
+
+    def _update_markers(self, rpm, fmax):
+        from hums.core.machinery import characteristic_frequencies
+        on = {k for k, a in self.marker_acts.items() if a.isChecked()}
+        cf = sorted([c for c in characteristic_frequencies(self.sub, rpm, n_orders=6) if c.kind in on and 0 < c.hz <= fmax], key=lambda c: (c.hz, c.kind != "gear")) if rpm else []
+        cf = cf[:len(self._order_lines)]
+        (x0, x1), _ = self.sp.getViewBox().viewRange()
+        min_gap = 0.025 * max(x1 - x0, 1e-9)          # label spacing: 2.5 % of visible span
+        last_lab = -1e18
+        show_lab = []
+        for c in cf:
+            ok = c.kind != "sideband" and c.hz - last_lab >= min_gap
+            show_lab.append(ok)
+            if ok:
+                last_lab = c.hz
+        for i, ln in enumerate(self._order_lines):
+            if i < len(cf):
+                c = cf[i]
+                pen_c, txt_c, pos = self._marker_style[c.kind]
+                key = (c.component, c.label, show_lab[i])
+                if getattr(ln, "_key", None) != key:
+                    ln._key = key
+                    ln.setPen(pg.mkPen(pen_c, width=1, style=Qt.DashLine))
+                    lab = "" if not show_lab[i] else (c.label if c.kind != "bearing" else f"{c.label} {c.component[8:]}")
+                    ln.label.setFormat(lab)
+                    ln.label.setColor(txt_c)
+                    ln.label.setPosition(pos)
+                    ln.setToolTip(f"{c.component}: {c.label} = {c.hz:.2f} Hz")
+                ln.setPos(c.hz)
                 ln.setVisible(True)
             else:
                 ln.setVisible(False)
@@ -573,8 +620,9 @@ class SubcomponentTab(QWidget):
                 continue
             t, v = self.trends.get(self.sub.id, key)
             col = theme.PLOT_COLORS[i % len(theme.PLOT_COLORS)]
-            if len(t):
-                self.tr.plot(t, v, pen=pg.mkPen(col, width=1.6), name=cfg.label, connect="finite")
+            ok = np.isfinite(v) & np.isfinite(t)
+            if ok.any():          # an all-NaN series (still buffering) breaks the date axis autorange
+                self.tr.plot(t[ok], v[ok], pen=pg.mkPen(col, width=1.6), name=cfg.label)
             names.append(cfg.label)
             if single:
                 for th, sev in ((cfg.warn, Severity.WARNING), (cfg.alarm, Severity.ALARM)):

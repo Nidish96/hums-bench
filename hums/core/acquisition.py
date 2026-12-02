@@ -36,6 +36,8 @@ class AcquisitionBackend:
     def start(self) -> None:
         self._stop.clear()
         t0 = time.time()
+        if isinstance(self, SimulatedBackend):
+            SimulatedBackend.nominal_rpm = self.project.hardware.sim_rpm or SimulatedBackend.nominal_rpm
         for g in self.project.hardware.groups:
             chans = self.project.channels_in_group(g.id)
             if not chans:
@@ -81,7 +83,7 @@ class SimulatedBackend(AcquisitionBackend):
 
     #: global fault severities 0..1 shared with the Simulator panel (thread-safe enough
     #: for floats).
-    faults: Dict[str, float] = {"imbalance": 0.0, "bearing": 0.0, "combustion": 0.0,
+    faults: Dict[str, float] = {"imbalance": 0.0, "bearing": 0.0, "gear": 0.0, "combustion": 0.0,
                                 "overtemp": 0.0, "surge": 0.0, "degradation": 0.0}
     nominal_rpm: float = 9000.0
 
@@ -117,27 +119,46 @@ class SimulatedBackend(AcquisitionBackend):
         prof = s.get("profile", ch.sensor_class)
         level = float(s.get("level", 1.0))
         noise = float(s.get("noise", 0.05))
-        sev = self.faults.get(s.get("fault", ""), 0.0)
+        faults = set(s.get("faults", [])) | ({s["fault"]} if s.get("fault") else set())
+        sev = max([self.faults.get(f, 0.0) for f in faults] or [0.0])
         deg = self.faults.get("degradation", 0.0)
         phase0 = float(s.get("phase", 0.0))
+        ratio = float(s.get("speed_ratio", 1.0))       # this channel's shaft vs. reference shaft
+        cyc = cyc * ratio
+        rpm = rpm * ratio
         f1 = rpm / 60.0
         w = rng.standard_normal(len(t))
+        fs = 1.0 / (t[1] - t[0]) if len(t) > 1 else 1e4
         if prof == "vibration":
             ph = 2 * np.pi * cyc + phase0
-            imb = sev if s.get("fault") == "imbalance" else 0.0
+            imb = self.faults.get("imbalance", 0.0) if "imbalance" in faults else 0.0
             x = level * (1 + 3 * imb + 0.5 * deg) * np.sin(ph)
             x += 0.35 * level * np.sin(2 * ph + 0.4)
             x += 0.12 * level * np.sin(3 * ph + 1.1)
             x += noise * (1 + deg) * w
-            if s.get("fault") == "bearing" and (sev > 0 or deg > 0):
-                amp = 6 * level * max(sev, 0.6 * deg)
-                order = float(s.get("bpfo_order", 3.58))
+            bsev = self.faults.get("bearing", 0.0) if "bearing" in faults else 0.0
+            if bsev > 0 or ("bearing" in faults and deg > 0):
+                amp = 6 * level * max(bsev, 0.6 * deg)
+                order = float(s.get("bpfo_order", 3.585))
                 bpfo = order * f1
-                fs = 1.0 / (t[1] - t[0]) if len(t) > 1 else 1e4
                 fr = min(float(s.get("resonance", 3000.0)), 0.4 * fs)
                 tau = 0.0005
                 tt = (cyc * order) % 1.0 / bpfo            # time since last impact
                 x += amp * np.exp(-tt / tau) * np.sin(2 * np.pi * fr * tt)
+            if s.get("z_in"):                              # gear mesh on this shaft
+                z_in, gl = int(s["z_in"]), float(s.get("mesh_level", 2 * level))
+                gsev = self.faults.get("gear", 0.0) if "gear" in faults else 0.0
+                rev = cyc % 1.0                            # position within a pinion revolution
+                d = np.minimum(rev, 1 - rev)
+                pulse = np.exp(-(d / 0.05) ** 2)           # cracked tooth: reduced stiffness once per rev
+                am = 1 + (0.15 * deg) + 4.0 * gsev * pulse
+                mesh = 2 * np.pi * z_in * cyc
+                gmf = z_in * float(np.mean(f1))
+                for k, (a_k, p_k) in enumerate(((1.0, 0.0), (0.4, 0.7), (0.15, 1.3)), start=1):
+                    if k * gmf < 0.45 * fs:                # DAQ anti-alias filter removes the rest
+                        x += gl * am * a_k * np.sin(k * mesh + p_k)
+                if gsev > 0:
+                    x += 2 * gl * gsev * pulse ** 4 * np.sin(2 * np.pi * min(0.35 * fs, 3500.0) * t)
             return x
         if prof == "dynamic_pressure":
             fa = float(s.get("tone_hz", 220.0))
@@ -157,7 +178,7 @@ class SimulatedBackend(AcquisitionBackend):
             hot = sev
             span = float(s.get("fault_span", 120.0))
             return (level + span * hot + 0.25 * span * deg
-                    + 1.5 * np.sin(2 * np.pi * t / 90.0 + phase0) + noise * w)
+                    + 1.5 * np.sin(2 * np.pi * t / 900.0 + phase0) + noise * w)
         if prof == "speed":
             return rpm + noise * w
         return level + noise * w

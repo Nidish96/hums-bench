@@ -1,8 +1,16 @@
 # HUMS Bench
 
 A modular **Health & Usage Monitoring System** platform for engineering assets
-(compressors, combustors, turbines, bearings, lube systems…), built with **PySide6**,
-**pyqtgraph** and **NI-DAQmx**. Developed at IIT Madras.
+(compressors, combustors, turbines, gearboxes, bearings, lube systems…), built with
+**PySide6**, **pyqtgraph** and **NI-DAQmx**. Developed at IIT Madras.
+
+* **Setup wizard**: a guided setup from hardware to sensors, subcomponents, bearings &
+  gears, recommended indicators, and the asset picture & logging.
+  👉 **[Setup tutorial](docs/SETUP_TUTORIAL.md)**
+* **Bearings & gears**: per-subcomponent kinematics (bearing geometry or catalogue
+  multipliers, gear tooth counts, shaft ratios). The tool computes BPFO/BPFI/BSF/FTF, GMF,
+  sidebands and the hunting-tooth frequency, overlays them on the spectrum, and offers
+  envelope, sideband-ratio, residual-kurtosis and FM0 indicators.
 
 * **Online mode**: continuous acquisition from NI cDAQ / PXI (or the built-in simulator),
   live analysis, alarms and HDF5 logging.
@@ -21,12 +29,17 @@ A modular **Health & Usage Monitoring System** platform for engineering assets
 
 ```bash
 pip install -r requirements.txt
-python run_hums.py                 # opens the demo gas-turbine project (simulated)
+python run_hums.py
 ```
 
-Press **Start** (F5), then drag the sliders in the *Simulator* panel (e.g. *Bearing
-outer-race defect*). Indicators, model outputs, overview markers and the event log react.
-Click a marker or card on the Overview to drill into that subcomponent.
+The welcome screen offers **Set up my asset (guided)**, which starts the wizard; follow the
+[setup tutorial](docs/SETUP_TUTORIAL.md). It also offers **Explore the demo**: a simulated gas
+turbine with a reduction gearbox. Press **Start** (F5) and drag the sliders in the
+*Simulator* panel (e.g. *Gear tooth crack*, *Bearing outer-race defect*). Indicators, model
+outputs, overview markers and the event log react. Click a marker or card on the Overview to
+drill into that subcomponent.
+
+![gearbox](docs/img/gearbox_tab.png)
 
 Other ways to launch:
 
@@ -55,7 +68,8 @@ physical channels.
 | **Task group** | One hardware sample clock (one DAQmx task). E.g. *Dynamic* 25.6 kS/s for accelerometers, *Thermal* 10 S/s for thermocouples. |
 | **Channel** | A physical sensor: DAQmx settings (accelerometer/IEPE/voltage/4–20 mA/thermocouple/RTD), units, scaling. |
 | **Subcomponent** | A tab (Compressor, Combustor, Turbine, …): a set of channels, an optional speed reference, indicators and models. |
-| **Indicator** | Turns a window of samples into one health number with warning/alarm thresholds (RMS, velocity ISO 20816, kurtosis, 1X/2X, bearing envelope BPFO/BPFI/BSF/FTF, combustion dynamics, pressure ratio, surge precursor, efficiency, EGT spread, usage counters, custom NumPy expression, …). |
+| **Kinematics** | Bearings (geometry or catalogue multipliers, shaft ratio) and gear stages (tooth counts) of a subcomponent → characteristic frequencies used by indicators and spectrum markers. |
+| **Indicator** | Turns a window of samples into one health number with warning/alarm thresholds (RMS, velocity ISO 20816, kurtosis, 1X/2X, bearing envelope BPFO/BPFI/BSF/FTF, envelope RMS, gear mesh amplitude, sideband energy ratio, residual kurtosis (FM4-type), FM0, combustion dynamics, pressure ratio, surge precursor, efficiency, EGT spread, usage counters, custom NumPy expression, …). |
 | **Model** | A plug-in ML model (classifier / RUL / anomaly / regressor) fed with raw windows and/or indicator histories. |
 
 Severity rolls up: indicator/model → subcomponent → asset (header pill).
@@ -64,15 +78,16 @@ Severity rolls up: indicator/model → subcomponent → asset (header pill).
 
 ```
 hums/
-  core/          config (project state), datahub (ring buffers), acquisition (sim + NI-DAQmx),
+  core/          config (project state), machinery (bearing/gear kinematics), recommend
+                 (sensor presets, indicator suggestions), datahub (ring buffers), acquisition (sim + NI-DAQmx),
                  engine (analysis thread, batch), logger (HDF5), playback, registry (plug-ins)
   indicators/    indicator API + built-in library + DSP helpers
   models/        model API + built-in demo models (exponential RUL, spectral classifier, z-score)
   ui/            main window, overview, subcomponent tab, dialogs, panels, theme
   assets/        stub asset schematic, logo slot
 plugins/         your plug-ins (examples: PyTorch LSTM RUL, ONNX classifier; templates/)
-examples/        demo project file
-docs/            MODEL_INTEGRATION.md, USER_GUIDE.md
+examples/        demo project files (gas turbine + gearbox, gearbox test rig)
+docs/            SETUP_TUTORIAL.md, USER_GUIDE.md, MODEL_INTEGRATION.md
 tests/           pytest suite for the core (no GUI needed)
 ```
 

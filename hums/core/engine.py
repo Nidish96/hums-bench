@@ -180,7 +180,7 @@ class Evaluator:
         for ic in s.indicators:
             if not ic.enabled:
                 continue
-            r = self._eval_indicator(ic, t, dt, rpm, units)
+            r = self._eval_indicator(ic, t, dt, rpm, units, s)
             res.indicators.append(r)
             dq = hist.setdefault(ic.label, collections.deque(maxlen=self.HISTORY))
             dq.append((t, r.value if r.value is not None else np.nan))
@@ -193,7 +193,7 @@ class Evaluator:
             x != Severity.UNKNOWN for x in sev) else Severity.UNKNOWN
         return res
 
-    def _eval_indicator(self, ic: IndicatorConfig, t, dt, rpm, units) -> IndicatorResult:
+    def _eval_indicator(self, ic: IndicatorConfig, t, dt, rpm, units, sub=None) -> IndicatorResult:
         inst = self._ind.get(ic.id)
         if inst is None:
             return IndicatorResult(ic.id, ic.label, None, "", Severity.FAULT,
@@ -216,7 +216,7 @@ class Evaluator:
             data[c], fs[c] = w, self.hub.fs(c)
         from hums.indicators.base import IndicatorContext
         ctx = IndicatorContext(data=data, fs=fs, units=units, channels=list(ic.channels), t=t,
-                               dt=dt, rpm=rpm)
+                               dt=dt, rpm=rpm, extra={"sub": sub})
         try:
             v = inst.compute(ctx)
             v = None if v is None else float(v)

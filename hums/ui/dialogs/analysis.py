@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDia
                                QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from hums.core import registry
-from hums.core.config import IndicatorConfig, ModelConfig, ProjectState, SubcomponentConfig
+from hums.core.config import (SUBCOMPONENT_KINDS, IndicatorConfig, ModelConfig, ProjectState,
+                              SubcomponentConfig)
 from hums.core.datahub import DataHub
 from hums.ui import theme
 from hums.ui.dialogs.forms import CheckList, OptionalFloat, ParamForm
@@ -174,7 +175,8 @@ class IndicatorDialog(QDialog):
         if self.form:
             self.form.setParent(None)
         vals = self.cfg.params if tid == self.cfg.type_id else {}
-        self.form = ParamForm(cls.params, vals)
+        self.form = ParamForm(cls.params, vals, refs={"bearing": [b.name for b in self.sub.bearings],
+                                                      "gear": [g.name for g in self.sub.gears]})
         self.pbox_lay.addWidget(self.form)
         mx = "any number" if cls.max_channels > 16 else str(cls.max_channels)
         self.ch_hint.setText(f"Needs {cls.min_channels}…{mx} channel(s)"
@@ -370,6 +372,12 @@ class SubcomponentDialog(QDialog):
         form = QFormLayout()
         self.name = QLineEdit(self.sub.name)
         form.addRow("Name", self.name)
+        self.kind = QComboBox()
+        for k, t in SUBCOMPONENT_KINDS.items():
+            self.kind.addItem(t, k)
+        self.kind.setCurrentIndex(max(self.kind.findData(self.sub.kind), 0))
+        self.kind.setToolTip("Used to suggest suitable indicators")
+        form.addRow("Type", self.kind)
         self.desc = QLineEdit(self.sub.description)
         form.addRow("Description", self.desc)
         self.color_btn = QPushButton()
@@ -421,6 +429,7 @@ class SubcomponentDialog(QDialog):
             return
         s = self.sub
         s.name, s.description, s.color = name, self.desc.text(), self._color
+        s.kind = self.kind.currentData()
         s.speed_channel = self.speed.currentData()
         s.nominal_rpm = self.rpm.value()
         s.channels = self.chans.checked()
