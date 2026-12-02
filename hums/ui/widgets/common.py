@@ -225,7 +225,8 @@ class KPITile(QFrame):
         col.setSpacing(0)
         self.title = QLabel(title.upper())
         self.title.setObjectName("KpiTitle")
-        self.value = QLabel("—")
+        from hums.ui.widgets.panel_host import ElidedLabel
+        self.value = ElidedLabel("—")
         self.value.setStyleSheet("font-size: 15pt; font-weight: 600;")
         col.addWidget(self.title)
         col.addWidget(self.value)

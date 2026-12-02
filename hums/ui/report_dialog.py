@@ -43,7 +43,7 @@ def render_trend(t, v, label, unit, warn, alarm, direction, t0, t1, width=560, h
     m = np.isfinite(t) & np.isfinite(v)
     if not m.any():
         return None
-    pw = pg.PlotWidget(axisItems={"bottom": pg.DateAxisItem()})
+    pw = pg.PlotWidget(axisItems={"bottom": theme.TimeAxis()})
     pw.setBackground("#ffffff")
     it = pw.getPlotItem()
     it.showGrid(x=True, y=True, alpha=0.18)
@@ -57,12 +57,13 @@ def render_trend(t, v, label, unit, warn, alarm, direction, t0, t1, width=560, h
     theme.no_si_prefix(it)
     pw.plot(t[m], v[m], pen=pg.mkPen("#1f6fe5", width=2))
     lc = {Severity.WARNING: "#d98a0b", Severity.ALARM: "#e03131"}
-    if direction != "none":
+    if direction != "none" and (warn is not None or alarm is not None):
+        leg = it.addLegend(offset=(-6, 4), labelTextColor="#5b6779", brush=pg.mkBrush(255, 255, 255, 220))
         for th, sev in ((warn, Severity.WARNING), (alarm, Severity.ALARM)):
             if th is not None:
-                pw.addItem(pg.InfiniteLine(pos=th, angle=0, pen=pg.mkPen(lc[sev], width=1.5, style=Qt.DashLine),
-                                           label=f"{sev.label} {th:g}",
-                                           labelOpts={"position": 0.97, "color": lc[sev], "anchors": [(1, 0), (1, 0)]}))
+                pen = pg.mkPen(lc[sev], width=1.5, style=Qt.DashLine)
+                pw.addItem(pg.InfiniteLine(pos=th, angle=0, pen=pen))
+                leg.addItem(pw.plot([], [], pen=pen), f"{sev.label} {th:g}")
     it.setXRange(t0, t1, padding=0.01)
     return _grab(pw, width, height, scale=3)
 

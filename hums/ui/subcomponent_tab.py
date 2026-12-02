@@ -23,6 +23,7 @@ from hums.core.trends import TrendStore
 from hums.indicators import dsp
 from hums.ui import theme
 from hums.ui.widgets.asset_view import AssetView
+from hums.ui.widgets.panel_host import ElidedLabel, PanelHost, panel_from_frame
 from hums.ui.widgets.common import Card, StatusPill, fmt_value
 
 
@@ -57,12 +58,12 @@ class ModelCard(Card):
         ic = QLabel()
         ic.setPixmap(theme.icon("brain", theme.ACCENT, 18).pixmap(18, 18))
         top.addWidget(ic)
-        t = QLabel(f"<b>{cfg.label}</b>")
-        top.addWidget(t)
+        t = ElidedLabel(cfg.label)
+        t.setStyleSheet("font-weight: 600;")
+        top.addWidget(t, 1)
         k = QLabel(self.kind.upper())
         k.setObjectName("Chip")
         top.addWidget(k)
-        top.addStretch(1)
         self.pill = StatusPill(compact=True)
         top.addWidget(self.pill)
         for icn, tip, sig in (("activity", "Show trend", self.trend_requested),
@@ -169,13 +170,15 @@ class SubcomponentTab(QWidget):
         head = QHBoxLayout()
         col = QVBoxLayout()
         col.setSpacing(2)
-        self.title = QLabel()
+        self.title = ElidedLabel()
         self.title.setStyleSheet("font-size: 17pt; font-weight: 600;")
-        self.desc = QLabel()
+        self.title.setMinimumWidth(160)
+        self.desc = ElidedLabel()
         self.desc.setProperty("muted", True)
+        self.desc.setMinimumWidth(160)
         col.addWidget(self.title)
         col.addWidget(self.desc)
-        head.addLayout(col)
+        head.addLayout(col, 1)
         head.addSpacing(12)
         self.pill = StatusPill()
         head.addWidget(self.pill, 0, Qt.AlignVCenter)
@@ -183,7 +186,7 @@ class SubcomponentTab(QWidget):
         self.rpm_lbl.setProperty("muted", True)
         self.rpm_lbl.setStyleSheet("margin-left: 12px;")
         head.addWidget(self.rpm_lbl, 0, Qt.AlignVCenter)
-        head.addStretch(1)
+        head.addSpacing(8)
         head.addWidget(_tool("plus", "Add a fault/defect indicator", lambda: self.request_add_indicator.emit(self.sub.id), "Indicator"))
         head.addWidget(_tool("brain", "Add an ML model (classifier / RUL / anomaly)", lambda: self.request_add_model.emit(self.sub.id), "Model"))
         head.addWidget(_tool("bolt", "Suggest indicators from sensors, type, bearings and gears", lambda: self.request_suggest.emit(self.sub.id), "Suggest"))
@@ -197,7 +200,7 @@ class SubcomponentTab(QWidget):
         self.show_pic_act = pm.addAction("Show picture panel")
         self.show_pic_act.setCheckable(True)
         self.show_pic_act.setChecked(True)
-        self.show_pic_act.toggled.connect(lambda on: self.pic_panel.setVisible(on and bool(self.sub.image)))
+        self.show_pic_act.toggled.connect(lambda on: self.pic_dock.setVisible(on and bool(self.sub.image)))
         pm.addSeparator()
         pm.addAction(theme.icon("trash"), "Remove picture", self._remove_picture)
         self.pic_btn.setMenu(pm)
@@ -205,16 +208,12 @@ class SubcomponentTab(QWidget):
         head.addWidget(_tool("cpu", "Bearings & gears: geometry, tooth counts, defect / mesh frequencies", lambda: self.request_kinematics.emit(self.sub.id), "Kinematics"))
         head.addWidget(_tool("settings", "Edit subcomponent (name, type, channels, speed reference)", lambda: self.request_edit.emit(self.sub.id), "Configure"))
         root.addLayout(head)
+        self._head = head
 
-        # ---------------- body
-        split = QSplitter(Qt.Horizontal)
-        split.setChildrenCollapsible(False)
-        root.addWidget(split, 1)
-
-        # left: plots
-        left = QSplitter(Qt.Vertical)
-        left.setChildrenCollapsible(False)
-        split.addWidget(left)
+        # ---------------- body: dockable panels (drag by their headers, Panels ▸ to restore)
+        self.host = PanelHost()
+        root.addWidget(self.host, 1)
+        frames = {}
 
         # waveform panel
         wf_panel = QFrame()
@@ -248,7 +247,7 @@ class SubcomponentTab(QWidget):
         self.wf.setDownsampling(auto=True, mode="peak")
         self.wf_legend = self.wf.addLegend(offset=(-10, 10), labelTextColor=theme.MUTED, brush=theme.legend_brush())
         wl.addWidget(self.wf, 1)
-        left.addWidget(wf_panel)
+        frames["waveform"] = ("Waveform", wf_panel)
 
         # spectrum panel
         sp_panel = QFrame()
@@ -301,7 +300,7 @@ class SubcomponentTab(QWidget):
             ln.setVisible(False)
             self.sp.addItem(ln, ignoreBounds=True)
             self._order_lines.append(ln)
-        left.addWidget(sp_panel)
+        frames["spectrum"] = ("Spectrum", sp_panel)
 
         # trend panel
         tr_panel = QFrame()
@@ -309,34 +308,30 @@ class SubcomponentTab(QWidget):
         tl = QVBoxLayout(tr_panel)
         tl.setContentsMargins(10, 8, 10, 6)
         bar = QHBoxLayout()
-        self.trend_title = QLabel("Trend")
+        self.trend_title = ElidedLabel("Trend")
         self.trend_title.setObjectName("SectionTitle")
-        bar.addWidget(self.trend_title)
-        bar.addStretch(1)
-        hint = QLabel("select rows in the indicator table / click ⧉ on a model")
-        hint.setProperty("muted", True)
+        bar.addWidget(self.trend_title, 1)
+        hint = QLabel()
+        hint.setPixmap(theme.icon("activity", theme.MUTED, 14).pixmap(14, 14))
+        hint.setToolTip("Select rows in the indicator table (several to overlay), or click ⧉ on a model card")
         bar.addWidget(hint)
         tl.addLayout(bar)
-        self.tr = pg.PlotWidget(axisItems={"bottom": pg.DateAxisItem()})
+        self.tr = pg.PlotWidget(axisItems={"bottom": theme.TimeAxis()})
         theme.style_plot(self.tr)
         self.tr_legend = self.tr.addLegend(offset=(10, 10), labelTextColor=theme.MUTED, brush=theme.legend_brush())
         tl.addWidget(self.tr, 1)
-        left.addWidget(tr_panel)
-        left.setSizes([300, 260, 260])
+        frames["trend"] = ("Trend", tr_panel)
 
-        # right: indicators + models
-        right = QSplitter(Qt.Vertical)
-        right.setChildrenCollapsible(False)
-        self.pic_panel = QFrame()
-        self.pic_panel.setObjectName("Panel")
-        pl = QVBoxLayout(self.pic_panel)
+        # right: picture, indicators, models
+        pic_frame = QFrame()
+        pl = QVBoxLayout(pic_frame)
         pl.setContentsMargins(10, 8, 10, 10)
         hb = QHBoxLayout()
-        lab = QLabel("Picture & sensor locations")
+        lab = ElidedLabel("Picture & sensors")
         lab.setObjectName("SectionTitle")
-        hb.addWidget(lab)
-        hb.addStretch(1)
-        self.pic_hint = QLabel("click a sensor to plot it")
+        hb.addWidget(lab, 1)
+        self.pic_hint = ElidedLabel("click a sensor to plot it")
+        self.pic_hint.setMaximumWidth(260)
         self.pic_hint.setProperty("muted", True)
         hb.addWidget(self.pic_hint)
         pl.addLayout(hb)
@@ -345,18 +340,15 @@ class SubcomponentTab(QWidget):
         self.pic_view.marker_clicked.connect(self._sensor_clicked)
         self.pic_view.marker_moved_signal.connect(self._sensor_moved)
         pl.addWidget(self.pic_view, 1)
-        right.addWidget(self.pic_panel)
-        rl = right
-        rl.setHandleWidth(10)
+        frames["picture"] = ("Picture & sensors", pic_frame)
         ind_panel = QFrame()
         ind_panel.setObjectName("Panel")
         il = QVBoxLayout(ind_panel)
         il.setContentsMargins(10, 8, 10, 10)
         hb = QHBoxLayout()
-        lab = QLabel("Fault / defect indicators")
+        lab = ElidedLabel("Fault / defect indicators")
         lab.setObjectName("SectionTitle")
-        hb.addWidget(lab)
-        hb.addStretch(1)
+        hb.addWidget(lab, 1)
         b = QToolButton()
         b.setIcon(theme.icon("plus", None, 16))
         b.setToolTip("Add indicator")
@@ -384,17 +376,16 @@ class SubcomponentTab(QWidget):
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._table_menu)
         il.addWidget(self.table, 1)
-        rl.addWidget(ind_panel)
+        frames["indicators"] = ("Fault / defect indicators", ind_panel)
 
         mdl_panel = QFrame()
         mdl_panel.setObjectName("Panel")
         ml = QVBoxLayout(mdl_panel)
         ml.setContentsMargins(10, 8, 10, 10)
         hb = QHBoxLayout()
-        lab = QLabel("Models (classification / RUL / anomaly)")
+        lab = ElidedLabel("Models – classification / RUL / anomaly")
         lab.setObjectName("SectionTitle")
-        hb.addWidget(lab)
-        hb.addStretch(1)
+        hb.addWidget(lab, 1)
         b = QToolButton()
         b.setIcon(theme.icon("plus", None, 16))
         b.setToolTip("Add model")
@@ -409,11 +400,26 @@ class SubcomponentTab(QWidget):
         self.model_lay.setSpacing(8)
         scroll.setWidget(self.model_host)
         ml.addWidget(scroll, 1)
-        rl.addWidget(mdl_panel)
-        right.setSizes([260, 300, 330])
+        frames["models"] = ("Models", mdl_panel)
 
-        split.addWidget(right)
-        split.setSizes([900, 560])
+        P = {k: panel_from_frame(f"{k}", t, f, self.host) for k, (t, f) in frames.items()}
+        h = self.host
+        h.add(P["waveform"], Qt.LeftDockWidgetArea)
+        h.below(P["waveform"], P["spectrum"])
+        h.below(P["spectrum"], P["trend"])
+        h.add(P["picture"], Qt.RightDockWidgetArea)
+        h.below(P["picture"], P["indicators"])
+        h.below(P["indicators"], P["models"])
+        h.resizeDocks([P["waveform"], P["picture"]], [900, 560], Qt.Horizontal)
+        h.resizeDocks([P["waveform"], P["spectrum"], P["trend"]], [300, 260, 260], Qt.Vertical)
+        h.resizeDocks([P["picture"], P["indicators"], P["models"]], [240, 300, 330], Qt.Vertical)
+        h.finish()
+        self.pic_dock = P["picture"]
+        self.pic_panel = pic_frame
+        self.panels_btn = _tool("panels", "Show / hide panels, reset the layout. Drag any panel by its header to "
+                                "rearrange; drop it on another panel to stack them as tabs.", lambda: None, "Panels")
+        self.panels_btn.setMenu(h.panels_menu(self))
+        self._head.insertWidget(self._head.count() - 1, self.panels_btn)
 
     # ================================================================== config
     def rebuild(self):
@@ -563,7 +569,7 @@ class SubcomponentTab(QWidget):
     def _rebuild_picture(self):
         s = self.sub
         has = bool(s.image)
-        self.pic_panel.setVisible(has and self.show_pic_act.isChecked())
+        self.pic_dock.setVisible(has and self.show_pic_act.isChecked())
         if not has:
             return
         self.pic_view.set_image(s.image)
@@ -747,8 +753,8 @@ class SubcomponentTab(QWidget):
             if single:
                 for th, sev in ((cfg.warn, Severity.WARNING), (cfg.alarm, Severity.ALARM)):
                     if th is not None and cfg.direction != "none":
-                        self.tr.addItem(pg.InfiniteLine(
-                            pos=th, angle=0, pen=pg.mkPen(theme.sev_color(sev), width=1, style=Qt.DashLine),
-                            label=f"{sev.label} {fmt_value(th)}",
-                            labelOpts={"position": 0.97, "color": theme.sev_color(sev), "anchors": [(1, 0), (1, 0)]}))
+                        pen = pg.mkPen(theme.sev_color(sev), width=1.2, style=Qt.DashLine)
+                        self.tr.addItem(pg.InfiniteLine(pos=th, angle=0, pen=pen))
+                        # threshold value goes in the legend – on-plot labels collide when limits are close
+                        self.tr.plot([], [], pen=pen, name=f"{sev.label} {fmt_value(th)}")
         self.trend_title.setText("Trend — " + ", ".join(names) if names else "Trend")

@@ -38,6 +38,7 @@ from hums.ui.panels import EventsPanel, PlaybackBar, SimulatorPanel
 from hums.ui.subcomponent_tab import SubcomponentTab
 from hums.ui.test_data_tab import TestDataTab
 from hums.ui.widgets.common import LogoWidget, StatusPill
+from hums.ui.widgets.panel_host import DOCK_OPTIONS, Panel
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT_FILTER = "HUMS project (*.hums.json *.json);;All files (*)"
@@ -56,6 +57,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(hums.APP_NAME)
         self.resize(1600, 980)
         self.settings = QSettings(hums.ORG_NAME, hums.APP_NAME)
+        self._layout_locked = str(self.settings.value("layout_locked", "false")).lower() == "true"
         self.hub = DataHub()
         self.trends = TrendStore()
         self.backend = None
@@ -118,11 +120,23 @@ class MainWindow(QMainWindow):
         self.tabs.setMovable(True)
         self.tabs.setIconSize(QSize(10, 10))
         self.tabs.tabBar().tabMoved.connect(self._tab_moved)
-        add = QToolButton()
-        add.setIcon(theme.icon("plus"))
-        add.setToolTip("Add subcomponent tab")
-        add.clicked.connect(self.add_subcomponent)
-        self.tabs.setCornerWidget(add, Qt.TopRightCorner)
+        self.tabs.tabBar().setElideMode(Qt.ElideRight)
+        self.tabs.tabBar().setUsesScrollButtons(True)
+        corner = QWidget()
+        corner.setObjectName("TabCorner")
+        cl = QHBoxLayout(corner)
+        cl.setContentsMargins(6, 4, 10, 4)
+        self.tab_add = QToolButton()
+        self.tab_add.setObjectName("TabAdd")
+        self.tab_add.setText("Subcomponent")
+        self.tab_add.setIcon(theme.icon("plus", theme.ACCENT_2, 14))
+        self.tab_add.setIconSize(QSize(14, 14))
+        self.tab_add.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.tab_add.setCursor(Qt.PointingHandCursor)
+        self.tab_add.setToolTip("Add a subcomponent tab (Ctrl+T)")
+        self.tab_add.clicked.connect(self.add_subcomponent)
+        cl.addWidget(self.tab_add)
+        self.tabs.setCornerWidget(corner, Qt.TopRightCorner)
         v.addWidget(self.tabs, 1)
         self.setCentralWidget(central)
 
@@ -155,6 +169,7 @@ class MainWindow(QMainWindow):
         self.test_tab.analyse_requested.connect(lambda td: self.replay_test_data(td) and self.analyse_log())
         self.test_tab.status.connect(lambda m: self.statusBar().showMessage(m, 8000))
         self.tabs.addTab(self.test_tab, theme.icon("upload", None, 14), "Test data")
+        self.setDockOptions(DOCK_OPTIONS)
         self.dock_events = self._dock("Events / alarms", self.events_panel, Qt.BottomDockWidgetArea)
         self.dock_sim = self._dock("Simulator – fault injection", self.sim_panel, Qt.RightDockWidgetArea)
         self.dock_sim.setMinimumWidth(300)
@@ -172,12 +187,58 @@ class MainWindow(QMainWindow):
         sb.addPermanentWidget(self.st_eval)
 
     def _dock(self, title, widget, area):
-        d = QDockWidget(title, self)
-        d.setObjectName(title)
-        d.setWidget(widget)
-        d.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable | QDockWidget.DockWidgetFloatable)
+        # same draggable header as the panels inside tabs; object name kept for saved layouts
+        d = Panel(title, title, widget, None, self)
         self.addDockWidget(area, d)
         return d
+
+    # ------------------------------------------------------------------ layout
+    def _hosts(self):
+        hosts = [self.overview.host, self.channels_panel.host]
+        hosts += [t.host for t in self.sub_tabs.values()]
+        return hosts
+
+    def set_layout_locked(self, locked: bool):
+        self._layout_locked = locked
+        for h in self._hosts():
+            h.set_locked(locked)
+        for d in (self.dock_events, self.dock_sim):
+            d.set_locked(locked)
+        self.settings.setValue("layout_locked", "true" if locked else "false")
+        if hasattr(self, "lock_act") and self.lock_act.isChecked() != locked:
+            self.lock_act.setChecked(locked)
+
+    def move_dock(self, dock, area):
+        dock.setFloating(False)
+        self.removeDockWidget(dock)
+        self.addDockWidget(area, dock)
+        dock.show()
+        if area in (Qt.LeftDockWidgetArea, Qt.RightDockWidgetArea):
+            self.resizeDocks([dock], [420], Qt.Horizontal)
+        else:
+            self.resizeDocks([dock], [220], Qt.Vertical)
+
+    def reset_tab_layout(self):
+        w = self.tabs.currentWidget()
+        host = getattr(w, "host", None)
+        if host is not None:
+            host.reset_layout()
+
+    def reset_all_layouts(self):
+        for h in self._hosts():
+            h.reset_layout()
+        self.restoreState(self._default_state)
+
+    def _collect_layouts(self):
+        """Store every tab's panel arrangement in the project (called before save / tab rebuild)."""
+        for sid, t in self.sub_tabs.items():
+            s = self.project.subcomponent(sid)
+            if s is not None:
+                s.layout = t.host.layout_state()
+        ui = dict(self.project.ui or {})
+        ui["overview_layout"] = self.overview.host.layout_state()
+        ui["channels_layout"] = self.channels_panel.host.layout_state()
+        self.project.ui = ui
 
     def _build_header(self):
         h = QFrame()
@@ -298,10 +359,19 @@ class MainWindow(QMainWindow):
         m = mb.addMenu("&View")
         for d in (self.dock_events, self.dock_sim):
             m.addAction(d.toggleViewAction())
+        pos = m.addMenu("Events panel position")
+        for txt, area in (("Bottom", Qt.BottomDockWidgetArea), ("Right", Qt.RightDockWidgetArea),
+                          ("Left", Qt.LeftDockWidgetArea), ("Top", Qt.TopDockWidgetArea)):
+            pos.addAction(txt, lambda a=area: self.move_dock(self.dock_events, a))
+        pos.addAction("Floating window", lambda: (self.dock_events.show(), self.dock_events.setFloating(True)))
+        m.addSeparator()
+        self.lock_act = act(m, "Lock layout", lambda: self.set_layout_locked(self.lock_act.isChecked()), None, "lock")
+        self.lock_act.setCheckable(True)
+        act(m, "Reset layout of this tab", self.reset_tab_layout, None, "panels")
+        act(m, "Reset all layouts", self.reset_all_layouts, None, "refresh")
         m.addSeparator()
         act(m, "Toggle light / dark mode", lambda: self.set_theme("light" if theme.MODE == "dark" else "dark"),
             "Ctrl+Shift+L", "sun")
-        act(m, "Reset layout", lambda: self.restoreState(self._default_state))
         act(m, "Full screen", lambda: self.showNormal() if self.isFullScreen() else self.showFullScreen(), "F11")
 
         m = mb.addMenu("&Tools")
@@ -347,6 +417,9 @@ class MainWindow(QMainWindow):
         ui = project.ui or {}
         if ui.get("state"):
             self.restoreState(QByteArray.fromBase64(ui["state"].encode()))
+        self.overview.host.restore_layout(ui.get("overview_layout", ""))
+        self.channels_panel.host.restore_layout(ui.get("channels_layout", ""))
+        self.set_layout_locked(getattr(self, "_layout_locked", False))
         self.overview.set_source(self._source_text())
 
     def changed(self, structural: bool = True):
@@ -395,7 +468,8 @@ class MainWindow(QMainWindow):
     def save_project(self) -> bool:
         if self.project_path is None:
             return self.save_project_as()
-        self.project.ui = {"state": bytes(self.saveState().toBase64()).decode()}
+        self._collect_layouts()
+        self.project.ui = dict(self.project.ui or {}, state=bytes(self.saveState().toBase64()).decode())
         try:
             self.project.save(self.project_path)
         except Exception as exc:
@@ -517,6 +591,7 @@ class MainWindow(QMainWindow):
 
     # ====================================================================== tabs
     def _rebuild_tabs(self):
+        self._collect_layouts()
         cur = self.tabs.currentWidget()
         cur_id = cur.sub.id if isinstance(cur, SubcomponentTab) else None
         for t in self.sub_tabs.values():
@@ -547,6 +622,10 @@ class MainWindow(QMainWindow):
         t.request_baseline.connect(self.baseline_thresholds)
         self.tabs.addTab(t, theme.dot_icon(theme.sev_color(Severity.UNKNOWN), 8), s.name.replace("&", "&&"))
         self.sub_tabs[s.id] = t
+        t.host.restore_layout(s.layout)
+        if not s.image:
+            t.pic_dock.hide()
+        t.host.set_locked(getattr(self, "_layout_locked", False))
         tb = self.tabs.tabBar()
         btn = QToolButton()
         btn.setIcon(theme.icon("settings", theme.MUTED, 12))

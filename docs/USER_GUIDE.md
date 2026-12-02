@@ -2,6 +2,31 @@
 
 ## Window layout
 
+### Arranging panels
+
+Every area of the window is a **panel** you can rearrange: the plots, tables and model cards
+inside each subcomponent tab, the asset picture and the summary cards on the Overview, the task
+groups, channel table and live preview on the Channels tab, and the *Events / alarms* and
+*Simulator* docks.
+
+* **Move:** drag a panel by its header (the ⠿ grip, or any empty part of the header). The drop
+  targets light up as you drag:
+  * an edge of the tab, to place it there
+  * the middle of another panel, to stack both as tabs
+  * outside the window, to float it as a separate window (handy on a second monitor)
+* **Float / dock:** use the ⧉ button, or double-click the header.
+* **Hide:** use the × button. Bring a panel back from the tab's **Panels** menu, which also has
+  *Reset layout*.
+* **Resize:** drag the gap between panels.
+* **Events / alarms docked vertically:** drag it to the left or right edge, or use
+  *View ▸ Events panel position ▸ Right / Left / Top / Bottom / Floating window*.
+* **Lock layout** (*View* menu) freezes all panels: no dragging, hiding or floating. The choice is
+  remembered. *View ▸ Reset layout of this tab* and *Reset all layouts* restore the defaults.
+* Layouts are **saved with the project**: each subcomponent tab, the Overview, the Channels tab and
+  the main docks.
+
+### Areas
+
 * **Header**: logo, project name, **Online / Offline** switch, **Start/Stop** (F5),
   **Record** (F6), overall asset status and clock.
 * **Channels tab**: acquisition backend, task groups (one card per sample clock; click to
