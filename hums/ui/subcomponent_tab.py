@@ -26,6 +26,12 @@ from hums.ui.widgets.asset_view import AssetView
 from hums.ui.widgets.common import Card, StatusPill, fmt_value
 
 
+def _alpha(color: str, a: int) -> QColor:
+    c = QColor(color)
+    c.setAlpha(a)
+    return c
+
+
 def _tool(icon, tip, cb, text=""):
     b = QPushButton(theme.icon(icon), text)
     b.setToolTip(tip)
@@ -285,9 +291,9 @@ class SubcomponentTab(QWidget):
         self._order_lines = []
         self._marker_style = {
             "shaft": (QColor(*theme.GRID_LINE), theme.MUTED, 0.93),
-            "bearing": (QColor(255, 159, 67, 150), "#ff9f43", 0.80),
-            "gear": (QColor(254, 202, 87, 170), "#feca57", 0.67),
-            "sideband": (QColor(254, 202, 87, 70), "#8a7a3a", 0.55),
+            "bearing": (_alpha(theme.PLOT_COLORS[1], 160), theme.PLOT_COLORS[1], 0.80),
+            "gear": (_alpha(theme.PLOT_COLORS[6], 180), theme.PLOT_COLORS[6], 0.67),
+            "sideband": (_alpha(theme.PLOT_COLORS[6], 80), theme.MUTED, 0.55),
         }
         for k in range(60):
             ln = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen(QColor(*theme.GRID_LINE), width=1, style=Qt.DashLine),

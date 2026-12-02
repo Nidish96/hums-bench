@@ -235,6 +235,7 @@ class MainWindow(QMainWindow):
         lay.addSpacing(8)
         self.asset_pill = StatusPill()
         self.asset_pill.setMinimumWidth(150)
+        self.asset_pill.setFixedHeight(32)
         self.asset_pill.setToolTip("Overall asset status")
         lay.addWidget(self.asset_pill)
         self.clock = QLabel()
