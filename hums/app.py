@@ -27,7 +27,10 @@ def main(argv=None):
     from PySide6.QtCore import QSettings
     theme.set_mode(str(QSettings(hums.ORG_NAME, hums.APP_NAME).value("theme", "dark")))
     theme.apply(app)
-    app.setWindowIcon(theme.icon("activity", theme.ACCENT, 64))
+    from pathlib import Path
+    from PySide6.QtGui import QIcon
+    logo = Path(__file__).resolve().parent / "assets" / "iitm_logo.svg"
+    app.setWindowIcon(QIcon(str(logo)) if logo.exists() else theme.icon("activity", theme.ACCENT, 64))
     w = MainWindow(args.project)
     w.show()
     if args.log:

@@ -87,6 +87,35 @@ def _grab(widget, width, height, scale=2) -> bytes:
     return _png(img)
 
 
+def render_logo(height: int = 192) -> Optional[bytes]:
+    """Institute logo on a transparent background (rendered straight from the SVG/PNG, not
+    grabbed from the themed UI, so it never carries the window background colour)."""
+    from PySide6.QtGui import QPainter
+    from PySide6.QtSvg import QSvgRenderer
+    from hums.ui.widgets.common import ASSETS
+    for name in ("iitm_logo.svg", "iitm_logo.png", "iitm_logo.jpg"):
+        f = ASSETS / name
+        if not f.exists():
+            continue
+        if f.suffix == ".svg":
+            r = QSvgRenderer(str(f))
+            if not r.isValid():
+                continue
+            ds = r.defaultSize()
+            w = max(1, int(height * ds.width() / max(ds.height(), 1)))
+            img = QImage(w, height, QImage.Format_ARGB32)
+            img.fill(Qt.transparent)
+            p = QPainter(img)
+            p.setRenderHint(QPainter.Antialiasing)
+            r.render(p)
+            p.end()
+            return _png(img)
+        img = QImage(str(f))
+        if not img.isNull():
+            return _png(img.scaledToHeight(height, Qt.SmoothTransformation))
+    return None
+
+
 def render_picture(image_path: str, markers, statuses: Dict[str, Severity], compact=False,
                    size=QSize(1200, 600)) -> Optional[bytes]:
     from hums.ui.widgets.asset_view import AssetView
@@ -306,10 +335,7 @@ def generate_report(win, t0: float, t1: float, meta: Dict[str, str], base: Path,
                     png = render_trend(t[sel], v[sel], q.label, q.unit, q.warn, q.alarm, q.direction, t0, t1)
                     if png:
                         images[f"trend:{s.id}:{q.key}"] = png
-        from hums.ui.widgets.common import LogoWidget
-        lw = LogoWidget(height=96)
-        images["logo"] = _png(lw.grab().toImage())
-        lw.deleteLater()
+        images["logo"] = render_logo(192)
     images = {k: v for k, v in images.items() if v}
     logo = images.pop("logo", None)
     out = []

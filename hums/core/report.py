@@ -238,7 +238,7 @@ table.t td { padding: 3px 4px; border-bottom: 1px solid #e7ebf1; font-size: 9pt;
     H.append(f"<h1>{e(d.title)}</h1><div class='muted'>{e(p.description or '')}</div>")
     H.append("</td><td align='right' valign='top'>")
     if logo_src:
-        H.append(f"<img src='{logo_src}' height='56'>")
+        H.append(f"<img src='{logo_src}' height='64' width='64'>")
     else:
         H.append("<span style='color:#8c1d18; font-weight:bold; font-size:12pt'>IIT MADRAS</span>")
     H.append("</td></tr></table>")

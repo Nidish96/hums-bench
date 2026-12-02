@@ -314,7 +314,9 @@ class MainWindow(QMainWindow):
         lay = QHBoxLayout(h)
         lay.setContentsMargins(16, 8, 16, 8)
         lay.setSpacing(12)
-        lay.addWidget(LogoWidget(height=48))
+        logo = LogoWidget(height=54)
+        logo.setToolTip("Indian Institute of Technology Madras")
+        lay.addWidget(logo)
         sep = QFrame()
         sep.setFixedWidth(1)
         sep.setObjectName("VSep")
@@ -501,7 +503,7 @@ class MainWindow(QMainWindow):
     def _update_title(self):
         name = self.project_path.name if self.project_path else "unsaved project"
         self.setWindowTitle(f"{hums.APP_NAME} — {self.project.name} [{name}]{' •' if self.dirty else ''}")
-        self.subtitle.setText(f"Health & Usage Monitoring System  ·  {self.project.name}")
+        self.subtitle.setText(f"IIT Madras  ·  Health & Usage Monitoring System  ·  {self.project.name}")
 
     def _confirm_discard(self) -> bool:
         if not self.dirty:

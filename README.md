@@ -74,9 +74,7 @@ physical channels.
 
 ## Logo and asset image
 
-* **IIT Madras logo**: put the official file at `hums/assets/iitm_logo.svg` (or `.png`).
-  It is picked up automatically in the header and the About box. Until then a text badge
-  is shown.
+* **IIT Madras logo**: included at `hums/assets/iitm_logo.svg`. It is used in the header, the About box, test reports and as the window icon. To use a different version, replace that file (an `iitm_logo.png` works too).
 * **Asset image**: Overview ▸ *Asset image…* (PNG/JPG/SVG). Then click *Arrange markers* and
   drag each subcomponent marker onto its spot. The positions are saved in the project. The
   stub schematic is `hums/assets/asset_stub.svg`.
@@ -104,7 +102,7 @@ hums/
   indicators/    indicator API + built-in library + DSP helpers
   models/        model API + built-in demo models (exponential RUL, spectral classifier, z-score)
   ui/            main window, overview, subcomponent tab, dialogs, panels, theme
-  assets/        stub asset schematic, logo slot
+  assets/        IIT Madras logo, stub asset / gearbox schematics
 plugins/         your plug-ins (examples: PyTorch LSTM RUL, ONNX classifier; templates/)
 examples/        demo project files (gas turbine + gearbox, gearbox test rig)
 docs/            SETUP_TUTORIAL.md, USER_GUIDE.md, MODEL_INTEGRATION.md
