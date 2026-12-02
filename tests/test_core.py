@@ -323,3 +323,46 @@ def test_report_summary_statistics_and_html():
     html_doc = build_html(d, images={"trend:x:y": b"\x89PNG"}, embed=True)
     assert "T-1" in html_doc and "Brg1 velocity" in html_doc and "Usage during the test" in html_doc
     assert "note" in html_doc and "outside window" not in html_doc
+
+
+# ----------------------------------------------------------------------------- acquisition settings
+def test_reference_rpm_ignores_simulator_speed_on_real_hardware():
+    p = demo_project()
+    s = SubcomponentConfig(name="X")
+    p.hardware.backend = "simulated"
+    p.hardware.sim_rpm = 1234
+    assert p.reference_rpm(s) == 1234
+    p.hardware.backend = "nidaqmx"
+    assert p.reference_rpm(s) == 0 and p.reference_rpm(s, 3000) == 3000
+    s.nominal_rpm = 1500
+    assert p.reference_rpm(s) == 1500
+
+
+def test_preferred_group_by_rate():
+    from hums.core.config import HardwareConfig, TaskGroupConfig
+    from hums.core.recommend import preferred_group
+    p = ProjectState(hardware=HardwareConfig(groups=[TaskGroupConfig(name=n, sample_rate=r) for n, r in
+                                                     (("dyn", 25600), ("proc", 100), ("th", 10))]))
+    pick = lambda preset: p.group(preferred_group(p, preset)).name
+    assert pick("Accelerometer 100 mV/g (IEPE)") == "dyn"
+    assert pick("Pressure transmitter 4–20 mA (0–10 bar)") == "proc"
+    assert pick("Thermocouple type K") == "th"
+
+
+def test_group_rate_correction_in_hub():
+    hub = DataHub()
+    hub.configure([("g", "G", 10000.0, ["a"], 5.0)])
+    hub.set_group_fs("g", 10240.0)
+    assert hub.fs("a") == 10240.0
+
+
+def test_suggestions_without_speed_on_real_hardware():
+    from hums.core.recommend import suggest_indicators
+    p = demo_project()
+    p.hardware.backend = "nidaqmx"
+    lube = next(s for s in p.subcomponents if s.kind == "lube")
+    lube.indicators = []
+    for s in p.subcomponents:
+        s.indicators = [i for i in s.indicators if i.type_id != "operating_hours"]
+    sugg = {c.type_id: c for c, _ in suggest_indicators(p, lube)}
+    assert sugg["operating_hours"].params["threshold"] == 300.0      # 10 % of the 3000 rpm fallback

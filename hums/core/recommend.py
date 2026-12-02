@@ -24,7 +24,7 @@ SENSOR_PRESETS = {
         excitation_current=0.004, speed="fast", sim=dict(profile="vibration", level=0.3, noise=0.05)),
     "Dynamic pressure, IEPE (100 mV/psi)": dict(
         kind="iepe", sensor_class="pressure", units="psi", sensitivity=100.0, min_val=-5, max_val=5,
-        excitation_current=0.004, scale=10.0, speed="fast",
+        excitation_current=0.004, speed="fast",
         sim=dict(profile="dynamic_pressure", level=0.1, noise=0.03)),
     "Pressure transmitter 4–20 mA (0–10 bar)": dict(
         kind="current", sensor_class="pressure", units="bar", min_val=0.004, max_val=0.02,
@@ -55,15 +55,13 @@ def apply_preset(ch: ChannelConfig, preset: str) -> ChannelConfig:
 
 def preferred_group(project: ProjectState, preset: str) -> str:
     """Fastest group for dynamic sensors, slowest for thermal, middle for process."""
-    groups = sorted(project.hardware.groups, key=lambda g: g.sample_rate)
+    import math
+    groups = project.hardware.groups
     if not groups:
         return ""
-    sp = SENSOR_PRESETS[preset]["speed"]
-    if sp == "fast":
-        return groups[-1].id
-    if sp == "slow":
-        return groups[0].id
-    return groups[len(groups) // 2].id
+    target = {"fast": 25600.0, "medium": 200.0, "slow": 10.0}[SENSOR_PRESETS[preset]["speed"]]
+    # closest sample rate on a log scale; ties → the faster group (never under-sample)
+    return min(groups, key=lambda g: (abs(math.log10(max(g.sample_rate, 1e-3) / target)), -g.sample_rate)).id
 
 
 def next_physical(existing: List[str], discovered: List[str], prefix: str = "cDAQ1Mod1/ai") -> str:
@@ -121,7 +119,8 @@ def suggest_indicators(project: ProjectState, sub: SubcomponentConfig,
         return g.sample_rate if g else 0.0
 
     has_speed = bool(sub.speed_channel or sub.nominal_rpm)
-    rpm = sub.nominal_rpm or project.hardware.sim_rpm
+    rpm = project.reference_rpm(sub)          # 0 if unknown (real hardware, no nominal speed set)
+    rpm_u = rpm or 3000.0                       # usage-counter thresholds need some reference
     vib = [c for c in chans if c.sensor_class == "vibration"]
     prs = [c for c in chans if c.sensor_class == "pressure"]
     tmp = [c for c in chans if c.sensor_class == "temperature"]
@@ -228,9 +227,10 @@ def suggest_indicators(project: ProjectState, sub: SubcomponentConfig,
         i.type_id == "operating_hours" for s2 in project.subcomponents if s2.id != sub.id for i in s2.indicators)
     for c in ([] if already else spd[:1]):
         add(IndicatorConfig(type_id="operating_hours", label="Operating hours", channels=[c.name],
-                            params={"threshold": max(0.1 * rpm, 100.0)}, direction="none"),
-            "Usage: running hours (speed above 10 % of nominal). Persisted in the project.")
+                            params={"threshold": max(0.1 * rpm_u, 100.0)}, direction="none"),
+            "Usage: running hours (speed above 10 % of nominal" + ("" if rpm else "; nominal unknown – 3000 rpm assumed, "
+            "edit the threshold") + "). Persisted in the project.")
         add(IndicatorConfig(type_id="cycle_count", label="Start cycles", channels=[c.name],
-                            params={"low": 0.05 * rpm, "high": 0.5 * rpm}, direction="none"),
+                            params={"low": 0.05 * rpm_u, "high": 0.5 * rpm_u}, direction="none"),
             "Usage: start/stop cycles (low-cycle-fatigue counting).")
     return out

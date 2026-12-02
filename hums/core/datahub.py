@@ -107,6 +107,13 @@ class DataHub:
                 g.t0 = t0
                 g.total_samples = total_samples
 
+    def set_group_fs(self, gid: str, fs: float) -> None:
+        """Correct a group's sample rate (e.g. after DAQmx coerced the requested rate)."""
+        with self._lock:
+            g = self._groups.get(gid)
+            if g:
+                g.fs = float(fs)
+
     def push(self, gid: str, block: np.ndarray) -> None:
         """block shape: (n_channels, n_samples) in the group's channel order."""
         block = np.atleast_2d(block)

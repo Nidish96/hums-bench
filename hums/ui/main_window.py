@@ -46,6 +46,7 @@ class MainWindow(QMainWindow):
     sig_rebuild = Signal(object)
     sig_reset = Signal()
     sig_acq_error = Signal(str)
+    sig_acq_info = Signal(str)
     sig_engine_stop = Signal()
 
     def __init__(self, project_path: Optional[str] = None):
@@ -82,6 +83,7 @@ class MainWindow(QMainWindow):
         self.sig_rebuild.connect(self.engine.rebuild)
         self.sig_reset.connect(self.engine.reset)
         self.sig_acq_error.connect(self._acq_error)
+        self.sig_acq_info.connect(self._acq_info)
         self.sig_engine_stop.connect(self.engine.stop, Qt.BlockingQueuedConnection)
         self.player.seeked.connect(self._on_seek)
 
@@ -134,6 +136,8 @@ class MainWindow(QMainWindow):
         self.channels_panel.add_requested.connect(self.add_channel)
         self.channels_panel.batch_requested.connect(self.add_channels_batch)
         self.channels_panel.enabled_toggled.connect(self._channel_enabled)
+        self.channels_panel.group_edit_requested.connect(self.edit_group)
+        self.channels_panel.channel_edited.connect(self._channel_edited)
         self.channels_panel.edit_requested.connect(self.edit_channel)
         self.channels_panel.delete_requested.connect(self.delete_channel)
         self.channels_panel.duplicate_requested.connect(self.duplicate_channel)
@@ -668,7 +672,7 @@ class MainWindow(QMainWindow):
             v = self.hub.last_value(sub.speed_channel)
             if v == v and v > 0:
                 return v
-        return sub.nominal_rpm or self.project.hardware.sim_rpm
+        return self.project.reference_rpm(sub, 3000.0)
 
     def edit_kinematics(self, sid):
         s = self.project.subcomponent(sid)
@@ -881,6 +885,9 @@ class MainWindow(QMainWindow):
                 k += 1
             ch = ChannelConfig(name=f"{prefix}_{k}")
             apply_preset(ch, preset)
+            t = d.template                  # calibration entered in the dialog applies to the whole batch
+            for attr in ("units", "sensitivity", "scale", "offset", "tc_type", "rtd_type", "rtd_wires"):
+                setattr(ch, attr, getattr(t, attr))
             ch.group_id = d.group.currentData() or preferred_group(p, preset)
             ch.physical_channel = next_physical(existing, [], module_prefix(p, ch.group_id))
             existing.append(ch.physical_channel)
@@ -944,9 +951,11 @@ class MainWindow(QMainWindow):
         d = HardwareDialog(self.project, self)
         if d.exec() != QDialog.Accepted:
             return
-        backend, groups = d.result
+        backend, groups, sim_rpm = d.result
         self.project.hardware.backend = backend
         self.project.hardware.groups = groups
+        if sim_rpm != self.project.hardware.sim_rpm:
+            self.sim_panel.rpm.setValue(sim_rpm)        # updates project + simulator
         ids = {g.id for g in groups}
         for c in self.project.channels:
             if c.group_id not in ids:
@@ -954,6 +963,33 @@ class MainWindow(QMainWindow):
         self.dock_sim.setVisible(backend == "simulated")
         self.overview.set_source(self._source_text())
         self._hardware_changed()
+
+    def edit_group(self, gid):
+        from hums.ui.dialogs.hardware import TaskGroupDialog
+        g = self.project.group(gid) if gid else None
+        d = TaskGroupDialog(self.project, g, self)
+        if d.exec() != QDialog.Accepted:
+            return
+        groups = self.project.hardware.groups
+        if d.delete_requested and g is not None:
+            groups.remove(g)
+            for c in self.project.channels:
+                if c.group_id == g.id:
+                    c.group_id = ""
+        elif g is not None:
+            groups[groups.index(g)] = d.result_cfg
+        else:
+            groups.append(d.result_cfg)
+        self._hardware_changed()
+
+    def _channel_edited(self, cid):
+        # inline edit in the Channels tab: apply after the editor has finished (not inside its signal)
+        QTimer.singleShot(0, self._hardware_changed)
+
+    def _acq_info(self, msg):
+        self.statusBar().showMessage(msg, 15000)
+        self.events_panel.add(dict(t=time.time(), sub_id="", sub="Acquisition", source="DAQmx",
+                                   severity=Severity.WARNING, prev=None, value=None, unit="", message=msg))
 
     def edit_settings(self):
         d = SettingsDialog(self.project, self)
@@ -988,7 +1024,8 @@ class MainWindow(QMainWindow):
             return
         self._configure_hub_online()
         cls = BACKENDS[self.project.hardware.backend]
-        self.backend = cls(self.project.clone(), self.hub, on_error=self.sig_acq_error.emit)
+        self.backend = cls(self.project.clone(), self.hub, on_error=self.sig_acq_error.emit,
+                           on_info=self.sig_acq_info.emit)
         self.sig_reset.emit()
         self._session_t0 = time.time()
         self.backend.start()

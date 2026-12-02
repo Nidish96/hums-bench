@@ -56,7 +56,11 @@ Give the asset a name (here *Pump-gearbox skid*).
   * **Dynamic – 25.6 kS/s** for accelerometers and dynamic pressure (NI 9234/9232, PXIe-4497)
   * **Process – 100 S/s** for 4–20 mA pressure, speed and flow (NI 9203/9215)
   * **Thermal – 10 S/s** for thermocouples and RTDs (NI 9213/9216)
-* **Simulator reference speed**: the shaft speed of the simulated machine (1480 rpm here).
+* **Simulated shaft speed** (simulator backend only): the speed of the simulated machine
+  (1480 rpm here). It disappears when you choose NI-DAQmx.
+* The preset buttons are **starting points**. Every value in the table (name, sample rate,
+  read block, RAM buffer, clock source) is editable, and the *Notes* column shows samples per
+  read and RAM use. It also warns if the buffer is shorter than an analysis window.
 
 > **Choosing the dynamic sample rate:** it must be at least 2.56 × the highest frequency
 > you care about. For gears, that is the gear-mesh frequency **GMF = teeth × shaft Hz** and
@@ -79,6 +83,11 @@ Add sensors in batches: choose the number, a **sensor type** and a name prefix, 
 * assigns the right task group (accelerometers to the fast clock, thermocouples to the slow one),
 * numbers the physical channels on one module per task group (`cDAQ1Mod1/ai0…`,
   `cDAQ1Mod2/ai0…`), or uses the discovered channels.
+
+Set each sensor's **calibration** in the *Sensitivity / calibration* column: the sensitivity
+(mV/g or mV/unit) from the accelerometer's calibration certificate, the engineering values at
+4 mA and 20 mA for a transmitter, scale and offset for a voltage input, or the thermocouple /
+RTD type. Presets only give typical values, such as 100 mV/g.
 
 Rename channels in the table so the names say **where** and **what**, e.g. `GBX_IN_ACC`,
 `PUMP_DE_ACC`, `LUBE_T`. These names appear everywhere. Use **Advanced settings…** for
@@ -108,7 +117,8 @@ to monitor and pick its **type**. The type drives which indicators are suggested
 
 For each subcomponent, tick its channels and choose its **speed channel** (or type a nominal
 speed). Speed is needed for shaft orders, bearing defect frequencies and gear mesh
-frequencies. For a gearbox, use the **input shaft** speed. A channel can belong to several
+frequencies. Also enter the **nominal (rated) speed** even when you have a speed channel. It
+is the reference for the suggested usage thresholds and the kinematics preview. For a gearbox, use the **input shaft** speed. A channel can belong to several
 subcomponents; the speed sensor usually does.
 
 ![subcomponents](img/wizard_4.png)

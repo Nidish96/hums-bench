@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox,
                                QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QMessageBox,
-                               QPlainTextEdit, QPushButton, QSpinBox, QTableWidget,
+                               QMenu, QPlainTextEdit, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QCheckBox)
 
 from hums.core.config import (CHANNEL_KINDS, SENSOR_CLASSES, ChannelConfig, ProjectState,
@@ -16,6 +16,15 @@ from hums.core.config import (CHANNEL_KINDS, SENSOR_CLASSES, ChannelConfig, Proj
 from hums.ui import theme
 
 _DISCOVERED: list = []   # cache of physical channels from the last "Discover devices"
+
+# (label, default name, sample rate, read block s, buffer s, description) – starting points only,
+# every value can be edited afterwards
+GROUP_PRESETS = [
+    ("Dynamic – 25.6 kS/s", "Dynamic", 25600.0, 0.1, 20.0, "accelerometers, dynamic pressure (NI 9234/9232, PXIe-4497)"),
+    ("Dynamic – 10.24 kS/s", "Dynamic", 10240.0, 0.1, 20.0, "vibration up to ~4 kHz; lighter on CPU and disk"),
+    ("Process – 100 S/s", "Process", 100.0, 0.1, 120.0, "4–20 mA pressure, speed, flow (NI 9203/9215)"),
+    ("Thermal – 10 S/s", "Thermal", 10.0, 0.2, 300.0, "thermocouples, RTDs (NI 9213/9216)"),
+]
 
 
 def _dspin(v, lo=-1e9, hi=1e9, dec=4, suffix=""):
@@ -106,7 +115,7 @@ class ChannelDialog(QDialog):
         self.wires.setRange(2, 4)
         self.wires.setValue(self.ch.rtd_wires)
         f.addRow("RTD wires", self.wires)
-        sc = QGroupBox("Software scaling: eng = raw × scale + offset")
+        sc = QGroupBox("Software scaling: eng = raw × scale + offset (applied after the IEPE sensitivity)")
         sf = QFormLayout(sc)
         self.scale = _dspin(self.ch.scale, -1e9, 1e9, 6)
         self.offset = _dspin(self.ch.offset, -1e9, 1e9, 6)
@@ -211,8 +220,9 @@ class HardwareDialog(QDialog):
 
     def __init__(self, project: ProjectState, parent=None):
         super().__init__(parent)
+        from hums.ui.widgets.editors import TaskGroupTable
         self.setWindowTitle("Hardware & acquisition")
-        self.resize(760, 560)
+        self.resize(1000, 620)
         self.project = project
         self.groups = copy.deepcopy(project.hardware.groups)
         lay = QVBoxLayout(self)
@@ -222,28 +232,36 @@ class HardwareDialog(QDialog):
         self.backend.addItem("NI-DAQmx (cDAQ / PXI)", "nidaqmx")
         self.backend.setCurrentIndex(max(self.backend.findData(project.hardware.backend), 0))
         f.addRow("Acquisition backend", self.backend)
+        self.sim_rpm = _dspin(project.hardware.sim_rpm, 1, 1e6, 0, " rpm")
+        self.sim_rpm.setToolTip("Shaft speed of the simulated machine (simulator backend only)")
+        self.sim_lbl = QLabel("Simulated shaft speed")
+        f.addRow(self.sim_lbl, self.sim_rpm)
         lay.addLayout(f)
+        self.backend.currentIndexChanged.connect(self._backend_changed)
 
-        g = QGroupBox("Task groups – one hardware sample clock each")
+        g = QGroupBox("Task groups – one hardware sample clock each (all values editable)")
         gl = QVBoxLayout(g)
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Name", "Sample rate [S/s]", "Read block [s]", "RAM buffer [s]"])
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.table.verticalHeader().setVisible(False)
-        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table = TaskGroupTable(self.groups, project)
         gl.addWidget(self.table)
         h = QHBoxLayout()
-        b = QPushButton(theme.icon("plus"), "Add group")
-        b.clicked.connect(self._add)
-        h.addWidget(b)
-        b = QPushButton(theme.icon("trash"), "Remove group")
+        add = QPushButton(theme.icon("plus"), "Add group")
+        m = QMenu(self)
+        for label, name, fs, blk, buf, desc in GROUP_PRESETS:
+            a = m.addAction(f"{label}   –   {desc}")
+            a.triggered.connect(lambda _=False, n=name, r=fs, bl=blk, bu=buf: self._add(n, r, bl, bu))
+        m.addSeparator()
+        m.addAction("Custom (1 kS/s)", lambda: self._add("Group", 1000.0, 0.1, 30.0))
+        add.setMenu(m)
+        h.addWidget(add)
+        b = QPushButton(theme.icon("trash"), "Remove selected group")
         b.clicked.connect(self._remove)
         h.addWidget(b)
         h.addStretch(1)
         gl.addLayout(h)
-        tip = QLabel("Tip: put dynamic sensors (accelerometers, dynamic pressure) on a fast clock "
-                     "(e.g. 25.6 kS/s on NI 9234) and slow sensors (thermocouples, 4–20 mA) on a slow one. "
-                     "cDAQ chassis run several AI tasks concurrently.")
+        tip = QLabel("Put dynamic sensors (accelerometers, dynamic pressure) on a fast clock and slow sensors "
+                     "(thermocouples, 4–20 mA) on a slow one; a cDAQ chassis runs several AI tasks concurrently. "
+                     "Sample rate ≥ 2.56 × the highest frequency of interest (gear mesh harmonics, bearing resonance "
+                     "band). The RAM buffer must exceed the longest analysis window – a warning appears otherwise.")
         tip.setWordWrap(True)
         tip.setProperty("muted", True)
         gl.addWidget(tip)
@@ -255,37 +273,27 @@ class HardwareDialog(QDialog):
         b.clicked.connect(self._discover)
         dl.addWidget(b, 0, Qt.AlignLeft)
         self.devlist = QListWidget()
-        self.devlist.setMaximumHeight(140)
+        self.devlist.setMaximumHeight(120)
         dl.addWidget(self.devlist)
         lay.addWidget(d)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
-        self._fill()
+        self._backend_changed()
 
-    def _fill(self):
-        self.table.setRowCount(len(self.groups))
-        for r, g in enumerate(self.groups):
-            for c, v in enumerate([g.name, g.sample_rate, g.read_block_s, g.buffer_s]):
-                it = QTableWidgetItem(str(v))
-                it.setData(Qt.UserRole, g.id)
-                self.table.setItem(r, c, it)
+    def _backend_changed(self, *_):
+        sim = self.backend.currentData() == "simulated"
+        self.sim_rpm.setVisible(sim)
+        self.sim_lbl.setVisible(sim)
 
-    def _read(self):
-        for r, g in enumerate(self.groups):
-            try:
-                g.name = self.table.item(r, 0).text()
-                g.sample_rate = float(self.table.item(r, 1).text())
-                g.read_block_s = float(self.table.item(r, 2).text())
-                g.buffer_s = float(self.table.item(r, 3).text())
-            except ValueError:
-                raise ValueError(f"Invalid number in row {r + 1}")
-
-    def _add(self):
-        self._read()
-        self.groups.append(TaskGroupConfig(name=f"Group {len(self.groups) + 1}", sample_rate=1000.0))
-        self._fill()
+    def _add(self, name, fs, blk, buf):
+        names = {g.name for g in self.groups}
+        base, k = name, 2
+        while name in names:
+            name = f"{base} {k}"
+            k += 1
+        self.table.add_group(TaskGroupConfig(name=name, sample_rate=fs, read_block_s=blk, buffer_s=buf))
 
     def _remove(self):
         r = self.table.currentRow()
@@ -296,9 +304,7 @@ class HardwareDialog(QDialog):
         if used and QMessageBox.question(self, "Remove group",
                                          f"{len(used)} channel(s) use this group and will be unassigned. Continue?") != QMessageBox.Yes:
             return
-        self._read()
-        self.groups.pop(r)
-        self._fill()
+        self.table.remove_selected()
 
     def _discover(self):
         global _DISCOVERED
@@ -317,12 +323,78 @@ class HardwareDialog(QDialog):
             _DISCOVERED += d["ai"]
 
     def _accept(self):
-        try:
-            self._read()
-        except ValueError as e:
-            QMessageBox.warning(self, "Invalid", str(e))
+        if not self.groups:
+            QMessageBox.warning(self, "Task groups", "Add at least one task group.")
             return
-        self.result = (self.backend.currentData(), self.groups)
+        self.result = (self.backend.currentData(), self.groups, self.sim_rpm.value())
+        self.accept()
+
+
+class TaskGroupDialog(QDialog):
+    """Edit (or create) a single task group – opened from the Channels tab."""
+
+    def __init__(self, project: ProjectState, group: Optional[TaskGroupConfig], parent=None):
+        super().__init__(parent)
+        from hums.ui.widgets.editors import RateCombo
+        self.setWindowTitle("Edit task group" if group else "New task group")
+        self.resize(520, 330)
+        self.project = project
+        self.g = copy.deepcopy(group) if group else TaskGroupConfig(name="New group", sample_rate=1000.0, buffer_s=30.0)
+        lay = QVBoxLayout(self)
+        f = QFormLayout()
+        self.name = QLineEdit(self.g.name)
+        f.addRow("Name", self.name)
+        self.rate = RateCombo(self.g.sample_rate)
+        f.addRow("Sample rate [S/s]", self.rate)
+        self.blk = _dspin(self.g.read_block_s, 0.01, 10, 2, " s")
+        self.blk.setToolTip("Seconds of data per DAQmx read")
+        f.addRow("Read block", self.blk)
+        self.buf = _dspin(self.g.buffer_s, 1, 7200, 0, " s")
+        self.buf.setToolTip("Seconds kept in RAM for plots and analysis")
+        f.addRow("RAM buffer", self.buf)
+        self.clk = QLineEdit(self.g.clock_source)
+        self.clk.setPlaceholderText("onboard clock")
+        f.addRow("Clock source", self.clk)
+        lay.addLayout(f)
+        self.info = QLabel()
+        self.info.setWordWrap(True)
+        self.info.setProperty("muted", True)
+        lay.addWidget(self.info)
+        for w in (self.rate.valueChanged, self.blk.valueChanged, self.buf.valueChanged):
+            w.connect(self._info)
+        lay.addStretch(1)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        self.delete_requested = False
+        if group:
+            dl = bb.addButton("Delete group", QDialogButtonBox.DestructiveRole)
+            dl.clicked.connect(self._delete)
+        bb.accepted.connect(self._accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        self._info()
+
+    def _info(self, *_):
+        n = sum(1 for c in self.project.channels if c.group_id == self.g.id and c.enabled)
+        fs = self.rate.value()
+        self.info.setText(f"{n} channel(s) · Nyquist {fs / 2:g} Hz · {int(fs * self.blk.value()):,} samples per read · "
+                          f"{8 * fs * self.buf.value() * max(n, 1) / 1e6:,.1f} MB RAM · "
+                          f"{4 * fs * max(n, 1) * 3600 / 1e9:.2f} GB/h when recording")
+
+    def _delete(self):
+        used = [c.name for c in self.project.channels if c.group_id == self.g.id]
+        if used and QMessageBox.question(self, "Delete group", f"{len(used)} channel(s) use this group and will be "
+                                         "unassigned. Continue?") != QMessageBox.Yes:
+            return
+        self.delete_requested = True
+        self.accept()
+
+    def _accept(self):
+        self.g.name = self.name.text().strip() or self.g.name
+        self.g.sample_rate = self.rate.value()
+        self.g.read_block_s = self.blk.value()
+        self.g.buffer_s = self.buf.value()
+        self.g.clock_source = self.clk.text().strip()
+        self.result_cfg = self.g
         self.accept()
 
 

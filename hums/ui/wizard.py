@@ -33,14 +33,7 @@ from hums.ui.widgets.common import LogoWidget
 STEPS = ["Start", "Hardware", "Sensors & channels", "Subcomponents", "Bearings & gears",
          "Indicators", "Picture & logging", "Finish"]
 
-GROUP_PRESETS = [
-    ("Dynamic – 25.6 kS/s", "Dynamic", 25600.0, 0.1, 20.0,
-     "Accelerometers, dynamic pressure (e.g. NI 9234 / 9232, PXIe-4497)."),
-    ("Dynamic – 10.24 kS/s", "Dynamic", 10240.0, 0.1, 20.0,
-     "Vibration up to ~4 kHz; lighter on CPU and disk."),
-    ("Process – 100 S/s", "Process", 100.0, 0.1, 120.0, "4–20 mA pressure, speed, flow (NI 9203 / 9215)."),
-    ("Thermal – 10 S/s", "Thermal", 10.0, 0.2, 300.0, "Thermocouples, RTDs (NI 9213 / 9216)."),
-]
+from hums.ui.dialogs.hardware import GROUP_PRESETS  # noqa: E402  (shared with the hardware dialog)
 
 
 def _hint(text: str) -> QLabel:
@@ -147,15 +140,19 @@ class HardwarePage(_Page):
         self.ni = QRadioButton("NI-DAQmx – CompactDAQ (cDAQ) or PXI")
         gl.addWidget(self.sim)
         gl.addWidget(self.ni)
-        h = QHBoxLayout()
-        h.addWidget(QLabel("Simulator reference speed"))
+        self.sim_row = QWidget()
+        h = QHBoxLayout(self.sim_row)
+        h.setContentsMargins(24, 0, 0, 0)
+        h.addWidget(QLabel("Simulated shaft speed"))
         self.sim_rpm = QDoubleSpinBox()
         self.sim_rpm.setRange(1, 1e6)
         self.sim_rpm.setDecimals(0)
         self.sim_rpm.setSuffix(" rpm")
+        self.sim_rpm.setToolTip("Speed of the simulated machine – only used by the simulator")
         h.addWidget(self.sim_rpm)
         h.addStretch(1)
-        gl.addLayout(h)
+        gl.addWidget(self.sim_row)
+        self.sim.toggled.connect(self.sim_row.setVisible)
         dh = QHBoxLayout()
         self.disc_btn = QPushButton(theme.icon("refresh"), "Discover NI devices")
         self.disc_btn.clicked.connect(self._discover)
@@ -168,19 +165,20 @@ class HardwarePage(_Page):
         self.devlist.setMaximumHeight(90)
         gl.addWidget(self.devlist)
         left.addWidget(g)
-        g2 = QGroupBox("Task groups (sample clocks)")
+        g2 = QGroupBox("Task groups (sample clocks) – presets are starting points; edit any value in the table")
         g2l = QVBoxLayout(g2)
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Name", "Sample rate [S/s]", "Read block [s]", "RAM buffer [s]"])
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.table.verticalHeader().setVisible(False)
-        self.table.itemChanged.connect(self._edited)
-        g2l.addWidget(self.table)
+        self.table_host = QVBoxLayout()
+        g2l.addLayout(self.table_host)
+        self.table = None
         bl = QHBoxLayout()
+        bl.addWidget(QLabel("Add:"))
         for label, *_ in GROUP_PRESETS:
             b = QPushButton(theme.icon("plus"), label)
             b.clicked.connect(lambda _=False, lab=label: self._add_preset(lab))
             bl.addWidget(b)
+        b = QPushButton(theme.icon("plus"), "Custom")
+        b.clicked.connect(lambda: self._add("Group", 1000.0, 0.1, 30.0))
+        bl.addWidget(b)
         g2l.addLayout(bl)
         bl2 = QHBoxLayout()
         b = QPushButton(theme.icon("trash"), "Remove selected")
@@ -207,46 +205,31 @@ class HardwarePage(_Page):
         self.sim.setChecked(hw.backend == "simulated")
         self.ni.setChecked(hw.backend == "nidaqmx")
         self.sim_rpm.setValue(hw.sim_rpm)
-        self._fill()
-
-    def _fill(self):
-        self.table.blockSignals(True)
-        self.table.setRowCount(len(self.project.hardware.groups))
-        for r, g in enumerate(self.project.hardware.groups):
-            for c, v in enumerate([g.name, f"{g.sample_rate:g}", f"{g.read_block_s:g}", f"{g.buffer_s:g}"]):
-                self.table.setItem(r, c, QTableWidgetItem(v))
-        self.table.blockSignals(False)
-
-    def _edited(self, item):
-        g = self.project.hardware.groups[item.row()]
-        try:
-            v = item.text()
-            if item.column() == 0:
-                g.name = v
-            else:
-                setattr(g, ("", "sample_rate", "read_block_s", "buffer_s")[item.column()], float(v))
-        except ValueError:
-            pass
+        self.sim_row.setVisible(hw.backend == "simulated")
+        from hums.ui.widgets.editors import TaskGroupTable
+        if self.table is not None:
+            self.table.setParent(None)
+        self.table = TaskGroupTable(self.project.hardware.groups, self.project)
+        self.table_host.addWidget(self.table)
 
     def _add_preset(self, label):
         _, name, fs, blk, buf, _ = next(p for p in GROUP_PRESETS if p[0] == label)
+        self._add(name, fs, blk, buf)
+
+    def _add(self, name, fs, blk, buf):
         names = {g.name for g in self.project.hardware.groups}
         base, k = name, 2
         while name in names:
             name = f"{base} {k}"
             k += 1
-        self.project.hardware.groups.append(TaskGroupConfig(name=name, sample_rate=fs, read_block_s=blk, buffer_s=buf))
-        self._fill()
+        self.table.add_group(TaskGroupConfig(name=name, sample_rate=fs, read_block_s=blk, buffer_s=buf))
 
     def _remove(self):
-        r = self.table.currentRow()
-        if r < 0:
-            return
-        g = self.project.hardware.groups.pop(r)
-        for c in self.project.channels:
-            if c.group_id == g.id:
-                c.group_id = ""
-        self._fill()
+        g = self.table.remove_selected()
+        if g is not None:
+            for c in self.project.channels:
+                if c.group_id == g.id:
+                    c.group_id = ""
 
     def _discover(self):
         from hums.core.acquisition import discover_ni_devices
@@ -274,7 +257,7 @@ class HardwarePage(_Page):
 
 # =============================================================================== 3. channels
 class ChannelsPage(_Page):
-    COLS = ["Name", "Sensor type", "Task group", "Physical channel", "Units"]
+    COLS = ["Name", "Sensor type", "Task group", "Physical channel", "Units", "Sensitivity / calibration"]
 
     def __init__(self, wiz):
         super().__init__(wiz, "Sensors & channels",
@@ -303,9 +286,11 @@ class ChannelsPage(_Page):
         self.table.setHorizontalHeaderLabels(self.COLS)
         self.table.verticalHeader().setVisible(False)
         hh = self.table.horizontalHeader()
-        hh.setSectionResizeMode(QHeaderView.Stretch)
-        hh.setSectionResizeMode(1, QHeaderView.Fixed)
-        self.table.setColumnWidth(1, 300)
+        hh.setSectionResizeMode(QHeaderView.Interactive)
+        for col, wdt in enumerate((110, 240, 170, 150, 60)):
+            self.table.setColumnWidth(col, wdt)
+        hh.setStretchLastSection(True)
+        self.table.verticalHeader().setDefaultSectionSize(34)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         lay.addWidget(self.table, 1)
         h = QHBoxLayout()
@@ -323,8 +308,11 @@ class ChannelsPage(_Page):
             "<code>EGT_3</code>, <code>LUBE_P</code> – they appear everywhere. "
             "<b>Physical channel</b> is the NI name from NI MAX (<code>cDAQ1Mod1/ai0</code>, "
             "<code>PXI1Slot3/ai2</code>); it auto-increments as you add sensors. "
-            "<b>4–20 mA transmitters</b>: set the engineering range in <i>Advanced settings</i> "
-            "(“Set from 4–20 mA range”). Accelerometer sensitivity comes from its calibration sheet."))
+            "<i>Advanced settings</i> holds the remaining DAQmx details (input range, terminal configuration, "
+            "excitation)."
+            "<br><b>Calibration</b> is editable right in the table: sensitivity (mV/g or mV/unit) for IEPE sensors, "
+            "the 4 mA / 20 mA values for transmitters, scale / offset for voltages, and the type for "
+            "thermocouples / RTDs. Presets only provide typical starting values."))
 
     def _prefix_for(self, preset):
         self.prefix.setText({"Accel": "ACC", "Dynam": "DYN_P", "Press": "P", "Therm": "TC", "RTD P": "RTD",
@@ -365,6 +353,8 @@ class ChannelsPage(_Page):
             ph.currentTextChanged.connect(lambda t, ch=c: setattr(ch, "physical_channel", t.strip()))
             self.table.setCellWidget(r, 3, ph)
             self.table.setItem(r, 4, QTableWidgetItem(c.units))
+            from hums.ui.widgets.editors import CalibrationEditor
+            self.table.setCellWidget(r, 5, CalibrationEditor(c))
         self.table.blockSignals(False)
         if not getattr(self, "_connected", False):
             self.table.itemChanged.connect(self._edited)
@@ -372,6 +362,10 @@ class ChannelsPage(_Page):
 
     def _edited(self, item):
         c = self.project.channels[item.row()]
+        if item.column() == 4:
+            c.units = item.text()
+            self._fill()               # calibration editor shows the units
+            return
         if item.column() == 0:
             new = item.text().strip()
             if new and new != c.name:
@@ -483,6 +477,9 @@ class SubcomponentsPage(_Page):
         self.rpm.setRange(0, 1e6)
         self.rpm.setDecimals(0)
         self.rpm.setSuffix(" rpm")
+        self.rpm.setSpecialValueText("not set")
+        self.rpm.setToolTip("Rated / typical running speed of the reference shaft. Used when there is no speed "
+                            "channel, and as the reference for indicator suggestions and the kinematics preview.")
         self.rpm.valueChanged.connect(self._store)
         f.addRow("Nominal speed", self.rpm)
         self.ch_host = QVBoxLayout()
@@ -530,7 +527,7 @@ class SubcomponentsPage(_Page):
             if c.sensor_class == "speed" or c.name == s.speed_channel:
                 self.speed.addItem(c.name, c.name)
         self.speed.setCurrentIndex(max(self.speed.findData(s.speed_channel), 0))
-        self.rpm.setValue(s.nominal_rpm or (0 if s.speed_channel else self.project.hardware.sim_rpm))
+        self.rpm.setValue(s.nominal_rpm)
         if self.checklist:
             self.checklist.setParent(None)
         self.checklist = CheckList([c.name for c in self.project.channels], s.channels)
@@ -564,7 +561,9 @@ class SubcomponentsPage(_Page):
         if any(s.name == name for s in self.project.subcomponents):
             name = f"{name} {n + 1}"
         spd = next((c.name for c in self.project.channels if c.sensor_class == "speed"), "")
+        hw = self.project.hardware
         s = SubcomponentConfig(name=name, kind=kind, color=theme.PLOT_COLORS[n % len(theme.PLOT_COLORS)],
+                               nominal_rpm=hw.sim_rpm if hw.backend == "simulated" else 0.0,
                                speed_channel=spd, marker_pos=[0.12 + 0.19 * (n % 5), 0.5 + 0.25 * (n // 5)])
         self.project.subcomponents.append(s)
         self._refresh_list(select=len(self.project.subcomponents) - 1)
@@ -630,7 +629,7 @@ class KinematicsPage(_Page):
             return
         if self.editor:
             self.editor.setParent(None)
-        self.editor = KinematicsEditor(s, s.nominal_rpm or self.project.hardware.sim_rpm)
+        self.editor = KinematicsEditor(s, self.project.reference_rpm(s, 3000.0))
         self.editor.changed.connect(self._summary)
         self.host.addWidget(self.editor)
         self._summary()
