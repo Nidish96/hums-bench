@@ -15,6 +15,9 @@
 
 ## Building a monitoring configuration
 
+The quickest way is the **setup wizard** (header button, *File ▸ Setup wizard*,
+Ctrl+Shift+N). See [SETUP_TUTORIAL.md](SETUP_TUTORIAL.md). The manual route:
+
 1. **Hardware** (*Edit ▸ Hardware & acquisition*): choose *Simulated* or *NI-DAQmx*, then
    define task groups (one sample clock each), for example:
    * *Dynamic*: NI 9234, 25 600 S/s, accelerometers and dynamic pressure
@@ -35,6 +38,19 @@
 6. **Asset picture** (Overview ▸ *Asset image…*) and **Arrange markers**.
 7. **Save** (Ctrl+S). Everything, including thresholds, plot settings, marker positions,
    dock layout and usage-counter state, is stored in the `*.hums.json` file.
+
+## Bearings, gears and thresholds (per tab)
+
+* **Kinematics**: edit the subcomponent's rolling-element bearings (catalogue, geometry,
+  or catalogue defect multipliers; shaft ratio) and gear stages (z_in / z_out, input-shaft
+  ratio). It shows all characteristic frequencies at a chosen speed. Bearing and gear
+  indicators refer to these by name, so geometry lives in one place.
+* **Spectrum ▸ Markers**: overlay shaft orders, bearing defect frequencies, gear mesh
+  harmonics and sidebands at the current speed. Hover a line for its exact frequency.
+* **Suggest**: proposes indicators from the subcomponent type, its sensors and its
+  kinematics; you tick which to add.
+* **Baseline**: derives warning/alarm limits from the recent healthy trend (mean × factor or
+  mean + k·σ). Use it for indicators that have no universal limit.
 
 ## Online mode
 
@@ -80,5 +96,6 @@
 | Ctrl+L | Open log |
 | Ctrl+T | Add subcomponent |
 | Ctrl+R | Reload plug-ins |
-| F1 | Model integration guide |
+| Ctrl+Shift+N | Setup wizard |
+| F1 | Setup tutorial |
 | F11 | Full screen |

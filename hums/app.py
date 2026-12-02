@@ -31,6 +31,8 @@ def main(argv=None):
         QTimer.singleShot(100, lambda: w.open_log(args.log))
     elif args.start:
         QTimer.singleShot(100, w.start_acquisition)
+    elif not args.project:
+        QTimer.singleShot(300, w.show_welcome)
     return app.exec()
 
 

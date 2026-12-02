@@ -91,6 +91,8 @@ class SpectralFaultClassifier(ModelPlugin):
         a1 = dsp.peak_near(f, a, f1, 0.05 * f1)
         a2 = dsp.peak_near(f, a, 2 * f1, 0.05 * f1)
         hf = dsp.band_rms(x, fs, self.p["hf_lo"], self.p["hf_hi"])
+        if not all(np.isfinite([a1, a2, hf])):
+            return ModelOutput(message="Waiting for enough data around 1X / 2X")
         r1 = a1 / self.p["baseline_1x"]
         rhf = hf / self.p["baseline_hf"]
         logits = np.array([

@@ -229,16 +229,18 @@ class EventsPanel(QWidget):
 
 # =============================================================================== simulator
 class SimulatorPanel(QWidget):
-    FAULTS = [("imbalance", "Rotor unbalance (compressor)"), ("bearing", "Bearing outer-race defect (turbine)"),
-              ("combustion", "Combustion instability"), ("overtemp", "Hot spot (EGT 3)"),
-              ("surge", "Compressor surge"), ("degradation", "Overall degradation")]
+    FAULTS = [("imbalance", "Rotor unbalance"), ("bearing", "Bearing outer-race defect"),
+              ("gear", "Gear tooth crack"), ("combustion", "Combustion instability"),
+              ("overtemp", "Hot spot (over-temperature)"), ("surge", "Compressor surge"),
+              ("degradation", "Overall degradation")]
 
     def __init__(self, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(10, 10, 10, 10)
         info = QLabel("Inject faults into the simulated signals to see indicators, models, "
-                      "overview markers and events react.")
+                      "overview markers and events react. Each channel responds to the faults chosen "
+                      "in its Simulator settings.")
         info.setWordWrap(True)
         info.setProperty("muted", True)
         lay.addWidget(info)
@@ -277,6 +279,7 @@ class SimulatorPanel(QWidget):
         self.rpm.setSuffix(" rpm")
         self.rpm.setValue(SimulatedBackend.nominal_rpm)
         self.rpm.valueChanged.connect(lambda v: setattr(SimulatedBackend, "nominal_rpm", v))
+        self.rpm.setToolTip("Reference shaft speed of the simulated machine (saved in the project's hardware settings)")
         rpm.addWidget(self.rpm)
         lay.addLayout(rpm)
         b = _btn("refresh", "Reset all faults")

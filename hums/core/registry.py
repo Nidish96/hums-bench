@@ -61,6 +61,7 @@ def register_model(cls: type) -> type:
 
 def load_builtins() -> None:
     import hums.indicators.builtin  # noqa: F401
+    import hums.indicators.machinery  # noqa: F401
     import hums.models.examples     # noqa: F401
 
 

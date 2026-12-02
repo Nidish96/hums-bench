@@ -177,3 +177,113 @@ def test_example_plugins_register():
     errs = registry.load_plugins([str(ROOT / "plugins")])
     assert not errs, errs
     assert "example_lstm_rul" in registry.MODELS and "example_onnx_classifier" in registry.MODELS
+
+
+# ----------------------------------------------------------------------------- bearings & gears
+def test_bearing_orders_cwru_6205():
+    from hums.core.config import BearingConfig
+    from hums.core.machinery import bearing_orders
+    o = bearing_orders(BearingConfig(n_balls=9, ball_d=7.94, pitch_d=39.04))
+    # published CWRU drive-end multiples: BPFO 3.5848, BPFI 5.4152, BSF 2.357, FTF 0.39828
+    assert o["BPFO"] == pytest.approx(3.5848, abs=2e-3)
+    assert o["BPFI"] == pytest.approx(5.4152, abs=2e-3)
+    assert o["BSF"] == pytest.approx(2.357, abs=5e-3)
+    assert o["FTF"] == pytest.approx(0.3983, abs=1e-3)
+    o2 = bearing_orders(BearingConfig(n_balls=9, ball_d=7.94, pitch_d=39.04, bpfo=3.6))
+    assert o2["BPFO"] == 3.6                                      # catalogue override wins
+
+
+def test_gear_info_and_hunting_tooth():
+    from hums.core.config import GearStageConfig
+    from hums.core.machinery import gear_info
+    gi = gear_info(GearStageConfig(z_in=23, z_out=67), 25.0)
+    assert gi["GMF"] == pytest.approx(575.0)
+    assert gi["f_out"] == pytest.approx(25 * 23 / 67)
+    assert gi["f_HT"] == pytest.approx(575.0 / (23 * 67))
+    assert gear_info(GearStageConfig(z_in=20, z_out=60), 25.0)["assembly_phases"] == 20
+
+
+def test_characteristic_frequencies_two_stage():
+    from hums.core.config import GearStageConfig, SubcomponentConfig
+    from hums.core.machinery import characteristic_frequencies
+    s = SubcomponentConfig(gears=[GearStageConfig(name="S1", z_in=20, z_out=50),
+                                  GearStageConfig(name="S2", z_in=15, z_out=45, shaft_ratio=20 / 50)])
+    cf = {(c.component, c.label): c.hz for c in characteristic_frequencies(s, 1500)}
+    assert cf[("Gear S1", "GMF")] == pytest.approx(500.0)
+    assert cf[("Gear S2", "GMF")] == pytest.approx(15 * 25 * 0.4)
+
+
+def _gear_ctx(x, fs, rpm, sub):
+    c = ctx(x, fs, rpm)
+    c.extra = {"sub": sub}
+    return c
+
+
+def test_gear_indicators_detect_tooth_crack():
+    from hums.core.config import GearStageConfig, SubcomponentConfig
+    fs, rpm, z = 10240, 1500, 23
+    sub = SubcomponentConfig(gears=[GearStageConfig(name="S1", z_in=z, z_out=67)])
+    t = np.arange(2 * fs) / fs
+    f1 = rpm / 60
+    rng = np.random.default_rng(3)
+    mesh = np.sin(2 * np.pi * z * f1 * t) + 0.4 * np.sin(4 * np.pi * z * f1 * t)
+    healthy = 0.4 * mesh + 0.03 * rng.standard_normal(len(t))
+    rev = (f1 * t) % 1.0
+    pulse = np.exp(-(np.minimum(rev, 1 - rev) / 0.05) ** 2)
+    cracked = 0.4 * (1 + 2.5 * pulse) * mesh + 0.03 * rng.standard_normal(len(t))
+    ser = registry.INDICATORS["gear_ser"](gear="S1")
+    rk = registry.INDICATORS["gear_residual_kurtosis"](gear="S1")
+    gm = registry.INDICATORS["gear_mesh_amplitude"](gear="S1")
+    assert gm.compute(_gear_ctx(healthy, fs, rpm, sub)) == pytest.approx(0.4, rel=0.1)
+    s_h = ser.compute(_gear_ctx(healthy, fs, rpm, sub))
+    s_c = ser.compute(_gear_ctx(cracked, fs, rpm, sub))
+    assert s_h < 0.2 and s_c > 0.5 and s_c > 5 * s_h
+    assert rk.compute(_gear_ctx(cracked, fs, rpm, sub)) > rk.compute(_gear_ctx(healthy, fs, rpm, sub))
+    assert rk.compute(_gear_ctx(healthy, fs, rpm, sub)) == pytest.approx(3.0, abs=0.5)
+
+
+def test_bearing_indicator_uses_kinematics_ratio():
+    from hums.core.config import BearingConfig, SubcomponentConfig
+    fs, rpm = 10240, 1500
+    ratio = 23 / 67
+    b = BearingConfig(name="Out", n_balls=8, ball_d=6.75, pitch_d=28.5, shaft_ratio=ratio)
+    sub = SubcomponentConfig(bearings=[b])
+    from hums.core.machinery import bearing_orders
+    f0 = bearing_orders(b)["BPFO"] * rpm / 60 * ratio
+    t = np.arange(2 * fs) / fs
+    tt = (t * f0) % 1.0 / f0
+    rng = np.random.default_rng(1)
+    x = 0.03 * rng.standard_normal(len(t)) + np.exp(-tt / 5e-4) * np.sin(2 * np.pi * 3000 * tt)
+    ind = registry.INDICATORS["bearing_defect"](bearing="Out", defect="BPFO")
+    wrong = registry.INDICATORS["bearing_defect"](bearing="Out", defect="BPFI")
+    c = _gear_ctx(x, fs, rpm, sub)
+    assert ind.compute(c) > 5 * wrong.compute(c)
+
+
+def test_recommendations_and_templates():
+    from hums.core.defaults import TEMPLATES
+    from hums.core.recommend import suggest_indicators
+    for name, fn in TEMPLATES.items():
+        if fn is None:
+            continue
+        p = fn()
+        for s in p.subcomponents:
+            labels = [i.label for i in s.indicators]
+            assert len(labels) == len(set(labels)), (name, s.name)
+            for i in s.indicators:
+                assert i.type_id in registry.INDICATORS
+                assert all(p.channel(c) for c in i.channels), (s.name, i.label)
+    rig = TEMPLATES["Gearbox test rig (demo)"]()
+    gbx = next(s for s in rig.subcomponents if s.kind == "gearbox")
+    types = {i.type_id for i in gbx.indicators}
+    assert {"gear_ser", "gear_residual_kurtosis", "bearing_defect"} <= types
+    # usage counters only once per project
+    assert sum(i.type_id == "operating_hours" for s in rig.subcomponents for i in s.indicators) == 1
+
+
+def test_next_physical_channel():
+    from hums.core.recommend import next_physical
+    assert next_physical([], []) == "cDAQ1Mod1/ai0"
+    assert next_physical(["cDAQ1Mod1/ai0", "cDAQ1Mod1/ai1"], []) == "cDAQ1Mod1/ai2"
+    assert next_physical([], [], "cDAQ1Mod3/ai") == "cDAQ1Mod3/ai0"
+    assert next_physical(["Dev1/ai0"], ["Dev1/ai0", "Dev1/ai1"], "Dev1/ai") == "Dev1/ai1"

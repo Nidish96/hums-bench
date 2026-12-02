@@ -30,7 +30,7 @@ def _dspin(v, lo=-1e9, hi=1e9, dec=4, suffix=""):
 
 class ChannelDialog(QDialog):
     SIM_PROFILES = ["vibration", "dynamic_pressure", "pressure", "temperature", "speed", "other"]
-    SIM_FAULTS = ["", "imbalance", "bearing", "combustion", "overtemp", "surge", "degradation"]
+    SIM_FAULTS = ["", "imbalance", "bearing", "gear", "combustion", "overtemp", "surge", "degradation"]
 
     def __init__(self, project: ProjectState, ch: Optional[ChannelConfig], parent=None):
         super().__init__(parent)

@@ -39,8 +39,11 @@ class OptionalFloat(QWidget):
 
 
 class ParamForm(QWidget):
-    def __init__(self, params: List[Param], values: Dict[str, Any], parent=None):
+    def __init__(self, params: List[Param], values: Dict[str, Any], parent=None,
+                 refs: Optional[Dict[str, List[str]]] = None):
+        """refs: names offered for ``ref:<kind>`` parameters, e.g. {"bearing": [...], "gear": [...]}"""
         super().__init__(parent)
+        refs = refs or {}
         self.params = params
         self.editors = {}
         form = QFormLayout(self)
@@ -63,6 +66,14 @@ class ParamForm(QWidget):
                 e = QComboBox()
                 e.addItems([str(c) for c in p.choices])
                 e.setCurrentText(str(v))
+            elif p.kind.startswith("ref:"):
+                e = QComboBox()
+                e.setEditable(True)
+                names = refs.get(p.kind[4:], [])
+                e.addItems([""] + names)
+                e.setCurrentText(str(v) if v else (names[0] if names else ""))
+                if not names:
+                    e.setToolTip(f"No {p.kind[4:]}s defined – add them via the subcomponent's Kinematics")
             elif p.kind in ("str", "file"):
                 e = QLineEdit(str(v))
                 if p.kind == "file":
@@ -102,7 +113,7 @@ class ParamForm(QWidget):
                 out[p.name] = e.isChecked()
             elif p.kind == "int":
                 out[p.name] = e.value()
-            elif p.kind == "choice":
+            elif p.kind == "choice" or p.kind.startswith("ref:"):
                 out[p.name] = e.currentText()
             elif p.kind in ("str", "file"):
                 out[p.name] = e.text()

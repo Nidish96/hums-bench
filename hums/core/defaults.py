@@ -6,8 +6,8 @@ that exercises every feature with the simulator.
 """
 from __future__ import annotations
 
-from .config import (ChannelConfig, HardwareConfig, IndicatorConfig, ModelConfig, PlotConfig,
-                     ProjectState, SubcomponentConfig, TaskGroupConfig)
+from .config import (BearingConfig, ChannelConfig, GearStageConfig, HardwareConfig, IndicatorConfig,
+                     ModelConfig, PlotConfig, ProjectState, SubcomponentConfig, TaskGroupConfig)
 
 
 def _ch(name, grp, phys, kind, cls, units, sim, **kw):
@@ -32,6 +32,9 @@ def demo_project() -> ProjectState:
             dict(profile="vibration", level=0.4, noise=0.04, fault="bearing", resonance=3000), **accel),
         _ch("TRB_BRG2_ACC_Y", dyn, "cDAQ1Mod1/ai3", "accelerometer", "vibration", "g",
             dict(profile="vibration", level=0.38, noise=0.04, fault="bearing", phase=1.2, resonance=3200), **accel),
+        _ch("GBX_ACC", dyn, "cDAQ1Mod2/ai1", "accelerometer", "vibration", "g",
+            dict(profile="vibration", level=0.15, noise=0.04, z_in=29, mesh_level=0.6, faults=["gear"],
+                 resonance=3500), **accel),
         _ch("CMB_DYN_P", dyn, "cDAQ1Mod2/ai0", "iepe", "pressure", "psi",
             dict(profile="dynamic_pressure", level=0.1, noise=0.03, fault="combustion", tone_hz=220),
             min_val=-5, max_val=5, sensitivity=100.0, scale=10.0),
@@ -65,6 +68,9 @@ def demo_project() -> ProjectState:
     ]
 
     compressor = SubcomponentConfig(
+        kind="compressor",
+        bearings=[BearingConfig(name="Brg1", designation="6205-2RS", n_balls=9, ball_d=7.94, pitch_d=39.04,
+                                location="CMP_BRG1")],
         name="Compressor", color="#4ea1ff", marker_pos=[0.36, 0.56],
         description="14-stage axial compressor, bearing #1 (front).",
         channels=["CMP_BRG1_ACC_X", "CMP_BRG1_ACC_Y", "CMP_P_IN", "CMP_P_OUT", "CMP_T_IN", "CMP_T_OUT", "SHAFT_SPEED"],
@@ -90,6 +96,7 @@ def demo_project() -> ProjectState:
                             params={"baseline_1x": 0.5, "baseline_hf": 0.02})],
     )
     combustor = SubcomponentConfig(
+        kind="combustor",
         name="Combustor", color="#ff9f43", marker_pos=[0.535, 0.56],
         description="Can-annular combustor (6 cans). Dynamic pressure + exhaust thermocouple pattern.",
         channels=["CMB_DYN_P"] + egts,
@@ -106,6 +113,9 @@ def demo_project() -> ProjectState:
         ],
     )
     turbine = SubcomponentConfig(
+        kind="turbine",
+        bearings=[BearingConfig(name="Brg2", designation="6205-2RS", n_balls=9, ball_d=7.94, pitch_d=39.04,
+                                location="TRB_BRG2")],
         name="Turbine", color="#ff6b81", marker_pos=[0.67, 0.56],
         description="3-stage power turbine, bearing #2 (rear).",
         channels=["TRB_BRG2_ACC_X", "TRB_BRG2_ACC_Y", "TRB_BRG2_T", "SHAFT_SPEED"] + egts,
@@ -117,7 +127,7 @@ def demo_project() -> ProjectState:
             IndicatorConfig(type_id="kurtosis", label="Brg2 kurtosis", channels=["TRB_BRG2_ACC_X"],
                             params={"f_lo": 2000.0, "f_hi": 4500.0}, warn=4.0, alarm=6.0),
             IndicatorConfig(type_id="bearing_defect", label="Brg2 BPFO", channels=["TRB_BRG2_ACC_X"],
-                            params={"defect": "BPFO", "n_balls": 9, "ball_d": 7.94, "pitch_d": 39.04},
+                            params={"bearing": "Brg2", "defect": "BPFO"},
                             window_s=1.0, warn=0.15, alarm=0.35),
             IndicatorConfig(type_id="crest_factor", label="Brg2 crest factor", channels=["TRB_BRG2_ACC_X"],
                             warn=5.0, alarm=7.0, show_on_overview=False),
@@ -136,7 +146,26 @@ def demo_project() -> ProjectState:
                         update_s=1.0, warn=4.0, alarm=8.0, direction="high", params={"baseline_points": 20}),
         ],
     )
+    gearbox = SubcomponentConfig(
+        name="Gearbox", kind="gearbox", color="#feca57", marker_pos=[0.87, 0.56],
+        description="Single-stage reduction gearbox: turbine 29T pinion → 88T wheel → generator.",
+        channels=["GBX_ACC", "SHAFT_SPEED"], speed_channel="SHAFT_SPEED",
+        gears=[GearStageConfig(name="Stage 1", z_in=29, z_out=88, shaft_ratio=1.0)],
+        plot=PlotConfig(channels=["GBX_ACC"], time_span_s=0.05, spectrum_max_hz=5000),
+        indicators=[
+            IndicatorConfig(type_id="velocity_rms", label="GBX velocity", channels=["GBX_ACC"], warn=4.5, alarm=7.1),
+            IndicatorConfig(type_id="gear_mesh_amplitude", label="Stage 1 GMF", channels=["GBX_ACC"],
+                            params={"gear": "Stage 1", "harmonic": 1}, warn=1.0, alarm=1.5),
+            IndicatorConfig(type_id="gear_ser", label="Stage 1 SER (pinion)", channels=["GBX_ACC"],
+                            params={"gear": "Stage 1", "shaft": "input", "n_sidebands": 3}, warn=1.0, alarm=2.0),
+            IndicatorConfig(type_id="gear_residual_kurtosis", label="Stage 1 residual kurtosis",
+                            channels=["GBX_ACC"], params={"gear": "Stage 1"}, warn=4.0, alarm=6.0),
+            IndicatorConfig(type_id="gear_fm0", label="Stage 1 FM0", channels=["GBX_ACC"],
+                            params={"gear": "Stage 1"}, show_on_overview=False),
+        ],
+    )
     lube = SubcomponentConfig(
+        kind="lube",
         name="Lube & Usage", color="#2ed573", marker_pos=[0.156, 0.83],
         description="Lube-oil system health and usage (life) counters.",
         channels=["LUBE_P", "LUBE_T", "SHAFT_SPEED", "EGT_3"],
@@ -161,5 +190,60 @@ def demo_project() -> ProjectState:
         description="Single-shaft industrial gas turbine – demo configuration using the simulator.",
         hardware=HardwareConfig(backend="simulated", groups=[dyn, proc, th]),
         channels=chans,
-        subcomponents=[compressor, combustor, turbine, lube],
+        subcomponents=[compressor, combustor, turbine, gearbox, lube],
     )
+
+
+def gearbox_rig_project() -> ProjectState:
+    """Motor → single-stage gearbox → load test rig with bearing and gear kinematics.
+    Indicators are generated by the recommendation engine, exactly as the wizard does."""
+    from .recommend import suggest_indicators
+
+    dyn = TaskGroupConfig(name="Dynamic (NI 9234)", sample_rate=10240.0, read_block_s=0.1, buffer_s=20.0)
+    proc = TaskGroupConfig(name="Process (NI 9215)", sample_rate=100.0, read_block_s=0.1, buffer_s=120.0)
+    th = TaskGroupConfig(name="Thermal (NI 9213)", sample_rate=10.0, read_block_s=0.2, buffer_s=300.0)
+    accel = dict(min_val=-50, max_val=50, sensitivity=100.0)
+    ratio = 23 / 67
+    chans = [
+        _ch("MOTOR_DE_ACC", dyn, "cDAQ1Mod1/ai0", "accelerometer", "vibration", "g",
+            dict(profile="vibration", level=0.12, noise=0.03, faults=["imbalance"]), **accel),
+        _ch("GBX_IN_ACC", dyn, "cDAQ1Mod1/ai1", "accelerometer", "vibration", "g",
+            dict(profile="vibration", level=0.08, noise=0.03, z_in=23, mesh_level=0.35,
+                 faults=["gear", "bearing"], bpfo_order=3.585, resonance=3000), **accel),
+        _ch("GBX_OUT_ACC", dyn, "cDAQ1Mod1/ai2", "accelerometer", "vibration", "g",
+            dict(profile="vibration", level=0.06, noise=0.03, z_in=67, mesh_level=0.2, speed_ratio=ratio,
+                 faults=["degradation"], bpfo_order=3.053, resonance=3300), **accel),
+        _ch("TACHO", proc, "cDAQ1Mod2/ai0", "voltage", "speed", "rpm", dict(profile="speed", noise=1.0),
+            min_val=0, max_val=10, scale=300.0),
+        _ch("GBX_OIL_T", th, "cDAQ1Mod3/ai0", "thermocouple", "temperature", "°C",
+            dict(profile="temperature", level=55, noise=0.2, fault="degradation", fault_span=25),
+            min_val=0, max_val=200, tc_type="K"),
+    ]
+    p = ProjectState(name="Gearbox test rig (simulated)",
+                     description="Motor (1500 rpm) → 23/67 single-stage gearbox → load.",
+                     asset_image="", hardware=HardwareConfig(backend="simulated", groups=[dyn, proc, th], sim_rpm=1500.0),
+                     channels=chans)
+    motor = SubcomponentConfig(name="Motor", kind="motor", color="#4ea1ff", marker_pos=[0.22, 0.5],
+                               channels=["MOTOR_DE_ACC", "TACHO"], speed_channel="TACHO",
+                               plot=PlotConfig(channels=["MOTOR_DE_ACC"], time_span_s=0.2, spectrum_max_hz=500))
+    gbx = SubcomponentConfig(
+        name="Gearbox", kind="gearbox", color="#feca57", marker_pos=[0.55, 0.5],
+        description="Single-stage spur gearbox, 23T pinion on the input shaft, 67T wheel.",
+        channels=["GBX_IN_ACC", "GBX_OUT_ACC", "GBX_OIL_T", "TACHO"], speed_channel="TACHO",
+        gears=[GearStageConfig(name="Stage 1", z_in=23, z_out=67)],
+        bearings=[BearingConfig(name="Input DE", designation="6205-2RS", n_balls=9, ball_d=7.94, pitch_d=39.04,
+                                location="GBX_IN"),
+                  BearingConfig(name="Output DE", designation="6203-2RS", n_balls=8, ball_d=6.75, pitch_d=28.50,
+                                shaft_ratio=ratio, location="GBX_OUT")],
+        plot=PlotConfig(channels=["GBX_IN_ACC"], time_span_s=0.1, spectrum_max_hz=2000))
+    p.subcomponents = [motor, gbx]
+    for s in p.subcomponents:
+        s.indicators = [cfg for cfg, _ in suggest_indicators(p, s)]
+    return p
+
+
+TEMPLATES = {
+    "Blank project": None,
+    "Gas turbine with gearbox (demo)": demo_project,
+    "Gearbox test rig (demo)": gearbox_rig_project,
+}

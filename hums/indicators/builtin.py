@@ -210,44 +210,6 @@ class BandEnergy(Indicator):
 
 
 @register_indicator
-class BearingDefect(Indicator):
-    type_id = "bearing_defect"
-    name = "Bearing defect (envelope)"
-    category = "Vibration"
-    description = ("Envelope-spectrum amplitude at a rolling-element bearing defect frequency "
-                   "(BPFO/BPFI/BSF/FTF) computed from geometry and shaft speed. Band-pass around a "
-                   "structural resonance, Hilbert envelope, then pick the peak (+ harmonics).")
-    sensor_classes = ("vibration",)
-    params = [Param("defect", "BPFO", kind="choice", choices=("BPFO", "BPFI", "BSF", "FTF")),
-              Param("n_balls", 9, kind="int", label="Rolling elements"),
-              Param("ball_d", 7.94, unit="mm", label="Ball diameter"),
-              Param("pitch_d", 39.04, unit="mm", label="Pitch diameter"),
-              Param("contact_deg", 0.0, unit="°", label="Contact angle"),
-              Param("env_lo", 2000.0, unit="Hz", label="Envelope band low"),
-              Param("env_hi", 4500.0, unit="Hz", label="Envelope band high"),
-              Param("harmonics", 3, kind="int")]
-
-    def defect_order(self) -> float:
-        n, d, D = self.p["n_balls"], self.p["ball_d"], self.p["pitch_d"]
-        c = math.cos(math.radians(self.p["contact_deg"]))
-        r = d / D * c
-        return {"BPFO": n / 2 * (1 - r), "BPFI": n / 2 * (1 + r),
-                "BSF": D / (2 * d) * (1 - r * r), "FTF": 0.5 * (1 - r)}[self.p["defect"]]
-
-    def compute(self, ctx):
-        if not ctx.shaft_hz:
-            return float("nan")
-        from scipy.signal import hilbert
-        x = dsp.bandpass(_clean(ctx.x), ctx.f, self.p["env_lo"], self.p["env_hi"])
-        env = np.abs(hilbert(x))
-        f, a = dsp.amplitude_spectrum(env, ctx.f, avg=1)
-        f0 = self.defect_order() * ctx.shaft_hz
-        tol = max(0.02 * f0, 2 * (f[1] - f[0]) if len(f) > 1 else 1.0)
-        return float(np.nansum([dsp.peak_near(f, a, k * f0, tol)
-                                for k in range(1, int(self.p["harmonics"]) + 1)]))
-
-
-@register_indicator
 class DominantFrequency(Indicator):
     type_id = "dominant_frequency"
     name = "Dominant frequency"

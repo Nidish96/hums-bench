@@ -30,6 +30,7 @@ from hums.core.trends import TrendStore
 from hums.ui import theme
 from hums.ui.dialogs.analysis import IndicatorDialog, ModelDialog, SubcomponentDialog
 from hums.ui.dialogs.hardware import ChannelDialog, HardwareDialog, SettingsDialog
+from hums.ui.dialogs.machinery import BaselineDialog, KinematicsDialog, SuggestDialog
 from hums.ui.overview_tab import OverviewTab
 from hums.ui.panels import ChannelsPanel, EventsPanel, PlaybackBar, SimulatorPanel
 from hums.ui.subcomponent_tab import SubcomponentTab
@@ -136,6 +137,7 @@ class MainWindow(QMainWindow):
         self.events_panel.jump_requested.connect(self.open_sub_tab)
         self.events_panel.unacked_changed.connect(self._unacked)
         self.sim_panel = SimulatorPanel()
+        self.sim_panel.rpm.valueChanged.connect(self._sim_rpm_changed)
         self.dock_channels = self._dock("Channels", self.channels_panel, Qt.BottomDockWidgetArea)
         self.dock_events = self._dock("Events / alarms", self.events_panel, Qt.BottomDockWidgetArea)
         self.tabifyDockWidget(self.dock_channels, self.dock_events)
@@ -186,6 +188,11 @@ class MainWindow(QMainWindow):
         lay.addLayout(col)
         lay.addStretch(1)
 
+        wiz = QPushButton(theme.icon("bolt", theme.ACCENT_2), "Setup wizard")
+        wiz.setToolTip("Guided setup: hardware, sensors, subcomponents, bearings & gears, indicators (Ctrl+Shift+N)")
+        wiz.clicked.connect(self.run_wizard)
+        lay.addWidget(wiz)
+        lay.addSpacing(8)
         self.btn_online = QPushButton(theme.icon("activity"), "Online")
         self.btn_online.setObjectName("SegmentLeft")
         self.btn_offline = QPushButton(theme.icon("folder"), "Offline")
@@ -235,6 +242,7 @@ class MainWindow(QMainWindow):
             return a
 
         m = mb.addMenu("&File")
+        act(m, "Setup wizard…", self.run_wizard, "Ctrl+Shift+N", "bolt")
         act(m, "New project", self.new_project, "Ctrl+N")
         act(m, "Open project…", self.open_project_dialog, "Ctrl+O", "folder")
         self.recent_menu = m.addMenu("Open recent")
@@ -274,7 +282,9 @@ class MainWindow(QMainWindow):
         act(m, "Open plug-ins folder", self.open_plugins_folder, None, "folder")
 
         m = mb.addMenu("&Help")
-        act(m, "Model integration guide", lambda: self.show_doc("MODEL_INTEGRATION.md"), "F1", "brain")
+        act(m, "Setup tutorial", lambda: self.show_doc("SETUP_TUTORIAL.md"), "F1", "bolt")
+        act(m, "Model integration guide", lambda: self.show_doc("MODEL_INTEGRATION.md"), None, "brain")
+        act(m, "Welcome screen", lambda: self.show_welcome(force=True))
         act(m, "User guide", lambda: self.show_doc("USER_GUIDE.md"))
         act(m, "About", self.about)
 
@@ -298,6 +308,11 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self._update_title()
         self.dock_sim.setVisible(project.hardware.backend == "simulated")
+        self.sim_panel.rpm.blockSignals(True)
+        self.sim_panel.rpm.setValue(project.hardware.sim_rpm)
+        self.sim_panel.rpm.blockSignals(False)
+        from hums.core.acquisition import SimulatedBackend
+        SimulatedBackend.nominal_rpm = project.hardware.sim_rpm
         ui = project.ui or {}
         if ui.get("state"):
             self.restoreState(QByteArray.fromBase64(ui["state"].encode()))
@@ -496,6 +511,9 @@ class MainWindow(QMainWindow):
         t.request_edit_model.connect(self.edit_model)
         t.request_delete_model.connect(self.delete_model)
         t.plot_config_changed.connect(lambda: self.changed(False))
+        t.request_kinematics.connect(self.edit_kinematics)
+        t.request_suggest.connect(self.suggest_indicators)
+        t.request_baseline.connect(self.baseline_thresholds)
         self.tabs.addTab(t, theme.dot_icon(theme.sev_color(Severity.UNKNOWN), 8), s.name.replace("&", "&&"))
         self.sub_tabs[s.id] = t
         tb = self.tabs.tabBar()
@@ -589,6 +607,98 @@ class MainWindow(QMainWindow):
         t.deleteLater()
         self.overview.rebuild()
         self.changed()
+
+    # ====================================================================== wizard / kinematics / suggestions
+    def run_wizard(self):
+        from hums.ui.wizard import SetupWizard
+        if not self._confirm_discard():
+            return
+        d = self.project_path.parent if self.project_path else ROOT / "examples"
+        w = SetupWizard(self.project, d, self)
+        if w.exec() != QDialog.Accepted:
+            return
+        path = w.save_path
+        self.set_project(w.project, None)
+        if path:
+            self.project_path = Path(path)
+            self.save_project()
+            self._add_recent(path)
+        else:
+            self.dirty = True
+            self._update_title()
+        self.tabs.setCurrentWidget(self.overview)
+        if w.start_now and self.mode == "online":
+            self.start_acquisition()
+
+    def show_welcome(self, force=False):
+        from hums.ui.wizard import WelcomeDialog
+        if not force and str(self.settings.value("show_welcome", "true")).lower() != "true":
+            return
+        d = WelcomeDialog(self)
+        d.exec()
+        self.settings.setValue("show_welcome", "true" if d.show_again.isChecked() else "false")
+        if d.choice == "wizard":
+            self.run_wizard()
+        elif d.choice == "demo":
+            self.start_acquisition()
+        elif d.choice == "open":
+            self.open_project_dialog()
+        elif d.choice == "tutorial":
+            self.show_doc("SETUP_TUTORIAL.md")
+
+    def _speed_now(self, sub):
+        if sub.speed_channel and self.hub.has(sub.speed_channel):
+            v = self.hub.last_value(sub.speed_channel)
+            if v == v and v > 0:
+                return v
+        return sub.nominal_rpm or self.project.hardware.sim_rpm
+
+    def edit_kinematics(self, sid):
+        s = self.project.subcomponent(sid)
+        d = KinematicsDialog(s, self._speed_now(s), self)
+        if d.exec() != QDialog.Accepted:
+            return
+        s.bearings, s.gears = d.sub.bearings, d.sub.gears
+        self._refresh_sub(sid)
+        self.changed()
+        if (s.bearings or s.gears) and not any(i.type_id in ("bearing_defect", "gear_ser", "gear_mesh_amplitude")
+                                               for i in s.indicators):
+            if QMessageBox.question(self, "Indicators", "Add suggested bearing / gear indicators for these components now?") \
+                    == QMessageBox.Yes:
+                self.suggest_indicators(sid)
+
+    def suggest_indicators(self, sid):
+        s = self.project.subcomponent(sid)
+        d = SuggestDialog(self.project, s, self)
+        if d.exec() != QDialog.Accepted:
+            return
+        labels = {i.label for i in s.indicators}
+        for c in d.chosen():
+            c = copy.deepcopy(c)
+            c.id = new_id("ind_")
+            base, k = c.label, 2
+            while c.label in labels:
+                c.label = f"{base} ({k})"
+                k += 1
+            labels.add(c.label)
+            s.indicators.append(c)
+        self._refresh_sub(sid)
+        self.changed()
+
+    def baseline_thresholds(self, sid):
+        s = self.project.subcomponent(sid)
+        d = BaselineDialog(s, self.trends, self)
+        if d.exec() != QDialog.Accepted:
+            return
+        n = d.apply()
+        self._refresh_sub(sid)
+        self.changed()
+        self.statusBar().showMessage(f"Thresholds set for {n} indicator(s) of {s.name}", 6000)
+
+    def _sim_rpm_changed(self, v):
+        self.project.hardware.sim_rpm = v
+        self.dirty = True
+        self._update_title()
 
     def _marker_moved(self, sid, x, y):
         s = self.project.subcomponent(sid)
@@ -1040,6 +1150,7 @@ class MainWindow(QMainWindow):
         lay = QVBoxLayout(d)
         tb = QTextBrowser()
         tb.setOpenExternalLinks(True)
+        tb.setSearchPaths([str(ROOT / "docs")])
         tb.setMarkdown(f.read_text(encoding="utf-8") if f.exists() else f"{f} not found")
         tb.document().setDefaultStyleSheet(f"code, pre {{ background: {theme.SURFACE_2}; }}")
         lay.addWidget(tb)

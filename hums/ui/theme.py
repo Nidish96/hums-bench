@@ -137,6 +137,8 @@ QSplitter::handle:hover {{ background: {ACCENT}; }}
 QProgressBar {{ background: {SURFACE_3}; border: none; border-radius: 4px; height: 8px; text-align: center; color: transparent; }}
 QProgressBar::chunk {{ background: {ACCENT}; border-radius: 4px; }}
 QDialog {{ background: {SURFACE}; }}
+QDialog QLabel, QWizardPage QLabel, QDialog QCheckBox, QDialog QRadioButton {{ background: transparent; }}
+QWizardPage QCheckBox, QWizardPage QRadioButton {{ background: transparent; }}
 QScrollArea {{ border: none; background: transparent; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 """
