@@ -11,65 +11,110 @@ from PySide6.QtSvg import QSvgRenderer
 
 from hums.core.status import Severity
 
-# ------------------------------------------------------------------ palette
-BG = "#0b1016"
-SURFACE = "#121922"
-SURFACE_2 = "#18212c"
-SURFACE_3 = "#202b38"
-BORDER = "#263241"
-TEXT = "#e6edf3"
-MUTED = "#8a97a8"
-ACCENT = "#3d8bfd"
-ACCENT_2 = "#5aa2ff"
+# ------------------------------------------------------------------ palettes
+PALETTES = {
+    "dark": dict(
+        BG="#0b1016", SURFACE="#121922", SURFACE_2="#18212c", SURFACE_3="#202b38", BORDER="#263241",
+        BORDER_HI="#3a4a5e", TEXT="#e6edf3", MUTED="#8a97a8", DISABLED="#4f5b69", ACCENT="#3d8bfd",
+        ACCENT_2="#5aa2ff", SELECT="#1f3b63", CHECKED="#17345c", ALT_ROW="#141c26", SCROLL="#2b3848",
+        HEADER_A="#101824", HEADER_B="#0e1520", DANGER_BG="#3a1518", DANGER_BORDER="#7a2a2f",
+        DANGER_TEXT="#ffb3b5", REC_BG="#5a1216", ICON_BG="#142339", LEGEND=(18, 25, 34, 200),
+        MARKER_BG=(18, 25, 34, 235), GRID_LINE=(255, 255, 255, 70), PLACEHOLDER="#5d6a7a",
+        INACTIVE="#56616f", BAR_OTHER="#3a5a85",
+        SEV={Severity.UNKNOWN: "#5b6878", Severity.NORMAL: "#2ecc71", Severity.WARNING: "#f5a623",
+             Severity.ALARM: "#ff4d4f", Severity.FAULT: "#a970ff"},
+        PLOTS=["#4ea1ff", "#ff9f43", "#2ed573", "#ff6b81", "#a970ff", "#1dd1a1", "#feca57", "#54a0ff",
+               "#ff9ff3", "#c8d6e5"]),
+    "light": dict(
+        BG="#eef1f5", SURFACE="#ffffff", SURFACE_2="#f4f6f9", SURFACE_3="#e7ebf1", BORDER="#d6dce4",
+        BORDER_HI="#b8c2cf", TEXT="#18212c", MUTED="#5b6779", DISABLED="#a3adba", ACCENT="#2563eb",
+        ACCENT_2="#1d4ed8", SELECT="#dbe7ff", CHECKED="#dbe7ff", ALT_ROW="#f8fafc", SCROLL="#c3ccd8",
+        HEADER_A="#ffffff", HEADER_B="#f5f8fc", DANGER_BG="#fde8e8", DANGER_BORDER="#f1a8a8",
+        DANGER_TEXT="#b42318", REC_BG="#e03131", ICON_BG="#e3ecfd", LEGEND=(255, 255, 255, 220),
+        MARKER_BG=(255, 255, 255, 240), GRID_LINE=(20, 30, 45, 80), PLACEHOLDER="#98a2b3",
+        INACTIVE="#a3adba", BAR_OTHER="#9db7e0",
+        SEV={Severity.UNKNOWN: "#8a96a6", Severity.NORMAL: "#1e9e57", Severity.WARNING: "#d98a0b",
+             Severity.ALARM: "#e03131", Severity.FAULT: "#7c4dff"},
+        PLOTS=["#1f6fe5", "#e8590c", "#2b9348", "#d6336c", "#7048e8", "#0ca678", "#c08a00", "#1c7ed6",
+               "#ae3ec9", "#495057"]),
+}
+MODE = "dark"
 IITM = "#8c1d18"           # institute maroon used sparingly in the header
 
-SEVERITY_COLORS = {
-    Severity.UNKNOWN: "#5b6878",
-    Severity.NORMAL: "#2ecc71",
-    Severity.WARNING: "#f5a623",
-    Severity.ALARM: "#ff4d4f",
-    Severity.FAULT: "#a970ff",
-}
+# module-level names are (re)bound by set_mode(); widgets read them at paint/build time
+SEVERITY_COLORS: dict = {}
+PLOT_COLORS: list = []
 
-PLOT_COLORS = ["#4ea1ff", "#ff9f43", "#2ed573", "#ff6b81", "#a970ff", "#1dd1a1",
-               "#feca57", "#54a0ff", "#ff9ff3", "#c8d6e5"]
+
+def set_mode(mode: str) -> None:
+    """Switch the palette. Updates module globals in place (lists/dicts keep identity)."""
+    global MODE
+    MODE = mode if mode in PALETTES else "dark"
+    pal = PALETTES[MODE]
+    g = globals()
+    for k, v in pal.items():
+        if k == "SEV":
+            SEVERITY_COLORS.clear()
+            SEVERITY_COLORS.update(v)
+        elif k == "PLOTS":
+            PLOT_COLORS[:] = v
+        else:
+            g[k] = v
+
+
+set_mode("dark")
 
 
 def sev_color(sev: Severity) -> str:
     return SEVERITY_COLORS.get(sev, SEVERITY_COLORS[Severity.UNKNOWN])
 
 
+def legend_brush():
+    return pg.mkBrush(*LEGEND)
+
+
 _CHECK = (Path(__file__).resolve().parents[1] / "assets" / "check.svg").as_posix()
 
-QSS = f"""
+
+def build_qss() -> str:
+    return f"""
 * {{ outline: 0; }}
 QWidget {{ background: {BG}; color: {TEXT}; font-size: 10pt; }}
 QMainWindow::separator {{ background: {BORDER}; width: 1px; height: 1px; }}
 QToolTip {{ background: {SURFACE_3}; color: {TEXT}; border: 1px solid {BORDER}; padding: 6px; border-radius: 4px; }}
 
-QFrame#Header {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #101824, stop:1 #0e1520);
+QFrame#Header {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {HEADER_A}, stop:1 {HEADER_B});
                  border-bottom: 1px solid {BORDER}; }}
+QFrame#VSep {{ background: {BORDER}; }}
 QLabel#AppTitle {{ font-size: 15pt; font-weight: 600; background: transparent; }}
 QLabel#AppSubtitle {{ color: {MUTED}; font-size: 9pt; background: transparent; }}
 QLabel#Muted, QLabel[muted="true"] {{ color: {MUTED}; background: transparent; }}
+QLabel#Clock {{ color: {MUTED}; font-family: monospace; background: transparent; }}
+QLabel#KpiTitle {{ color: {MUTED}; font-size: 8pt; font-weight: 600; letter-spacing: 0.6px; background: transparent; }}
+QLabel#KpiIcon {{ background: {ICON_BG}; border-radius: 8px; }}
+QLabel#Accent {{ color: {ACCENT_2}; background: transparent; }}
+QLabel#Chip {{ color: {MUTED}; font-size: 8pt; border: 1px solid {BORDER}; border-radius: 4px; padding: 1px 5px; background: transparent; }}
+QLabel#Hint {{ color: {MUTED}; background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 8px; padding: 10px; }}
+QLabel#Desc {{ color: {MUTED}; padding: 6px; background: {SURFACE_2}; border-radius: 6px; }}
 QLabel#SectionTitle {{ font-size: 11pt; font-weight: 600; background: transparent; }}
 QLabel#BigValue {{ font-size: 20pt; font-weight: 600; background: transparent; }}
+QFrame#HLine {{ background: {BORDER}; max-height: 1px; border: none; }}
 
 QFrame#Card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px; }}
-QFrame#Card:hover {{ border-color: #35465b; }}
+QFrame#Card:hover {{ border-color: {BORDER_HI}; }}
 QFrame#Panel {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 8px; }}
 QFrame#Card QLabel, QFrame#Panel QLabel {{ background: transparent; }}
 
 QPushButton {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 6px;
                padding: 6px 12px; color: {TEXT}; }}
-QPushButton:hover {{ background: {SURFACE_3}; border-color: #3a4a5e; }}
-QPushButton:pressed {{ background: #16202b; }}
-QPushButton:disabled {{ color: #4f5b69; border-color: #1d2631; }}
-QPushButton:checked {{ background: #17345c; border-color: {ACCENT}; }}
+QPushButton:hover {{ background: {SURFACE_3}; border-color: {BORDER_HI}; }}
+QPushButton:pressed {{ background: {SURFACE_3}; }}
+QPushButton:disabled {{ color: {DISABLED}; border-color: {BORDER}; }}
+QPushButton:checked {{ background: {CHECKED}; border-color: {ACCENT}; }}
 QPushButton#Primary {{ background: {ACCENT}; border-color: {ACCENT}; color: white; font-weight: 600; }}
 QPushButton#Primary:hover {{ background: {ACCENT_2}; }}
-QPushButton#Danger {{ background: #3a1518; border-color: #7a2a2f; color: #ffb3b5; }}
-QPushButton#Record:checked {{ background: #5a1216; border-color: #ff4d4f; color: white; }}
+QPushButton#Danger {{ background: {DANGER_BG}; border-color: {DANGER_BORDER}; color: {DANGER_TEXT}; }}
+QPushButton#Record:checked {{ background: {REC_BG}; border-color: #ff4d4f; color: white; }}
 QPushButton#Flat {{ background: transparent; border: none; padding: 4px; }}
 QPushButton#Flat:hover {{ background: {SURFACE_3}; }}
 QPushButton#Segment {{ border-radius: 0; padding: 6px 16px; }}
@@ -77,19 +122,19 @@ QPushButton#SegmentLeft {{ border-top-right-radius: 0; border-bottom-right-radiu
 QPushButton#SegmentRight {{ border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: none; padding: 6px 16px; }}
 QToolButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 4px; }}
 QToolButton:hover {{ background: {SURFACE_3}; border-color: {BORDER}; }}
-QToolButton:checked {{ background: #17345c; border-color: {ACCENT}; }}
+QToolButton:checked {{ background: {CHECKED}; border-color: {ACCENT}; }}
 
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {{
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit, QTextBrowser {{
     background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 5px; padding: 4px 6px;
-    selection-background-color: {ACCENT}; }}
+    selection-background-color: {ACCENT}; selection-color: white; }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus {{ border-color: {ACCENT}; }}
 QComboBox::drop-down {{ border: none; width: 18px; }}
-QComboBox QAbstractItemView {{ background: {SURFACE_2}; border: 1px solid {BORDER}; selection-background-color: #1f3b63; }}
-QCheckBox {{ background: transparent; spacing: 6px; }}
-QCheckBox::indicator {{ width: 15px; height: 15px; border-radius: 3px; border: 1px solid #3a4a5e; background: {SURFACE_2}; }}
+QComboBox QAbstractItemView {{ background: {SURFACE_2}; border: 1px solid {BORDER}; selection-background-color: {SELECT}; selection-color: {TEXT}; }}
+QCheckBox, QRadioButton {{ background: transparent; spacing: 6px; }}
+QCheckBox::indicator {{ width: 15px; height: 15px; border-radius: 3px; border: 1px solid {BORDER_HI}; background: {SURFACE_2}; }}
 QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url({_CHECK}); }}
-QListWidget::indicator {{ width: 15px; height: 15px; border-radius: 3px; border: 1px solid #3a4a5e; background: {SURFACE_2}; }}
-QListWidget::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url({_CHECK}); }}
+QListWidget::indicator, QTreeWidget::indicator, QTableWidget::indicator {{ width: 15px; height: 15px; border-radius: 3px; border: 1px solid {BORDER_HI}; background: {SURFACE_2}; }}
+QListWidget::indicator:checked, QTreeWidget::indicator:checked, QTableWidget::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url({_CHECK}); }}
 
 QTabWidget::pane {{ border: none; border-top: 1px solid {BORDER}; top: -1px; }}
 QTabBar {{ background: transparent; }}
@@ -100,8 +145,8 @@ QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {ACCENT}; backg
 QTabBar::close-button {{ subcontrol-position: right; }}
 
 QTableWidget, QTableView, QTreeWidget, QListWidget {{
-    background: {SURFACE}; alternate-background-color: #141c26; border: 1px solid {BORDER};
-    border-radius: 6px; gridline-color: {BORDER}; selection-background-color: #1f3b63; }}
+    background: {SURFACE}; alternate-background-color: {ALT_ROW}; border: 1px solid {BORDER};
+    border-radius: 6px; gridline-color: {BORDER}; selection-background-color: {SELECT}; selection-color: {TEXT}; }}
 QHeaderView::section {{ background: {SURFACE_2}; color: {MUTED}; padding: 6px; border: none;
                         border-bottom: 1px solid {BORDER}; font-weight: 600; }}
 QTableCornerButton::section {{ background: {SURFACE_2}; border: none; }}
@@ -110,22 +155,22 @@ QDockWidget {{ titlebar-close-icon: none; color: {TEXT}; }}
 QDockWidget::title {{ background: {SURFACE}; padding: 7px 10px; border-bottom: 1px solid {BORDER}; font-weight: 600; }}
 
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
-QScrollBar::handle:vertical {{ background: #2b3848; min-height: 30px; border-radius: 5px; }}
+QScrollBar::handle:vertical {{ background: {SCROLL}; min-height: 30px; border-radius: 5px; }}
 QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
-QScrollBar::handle:horizontal {{ background: #2b3848; min-width: 30px; border-radius: 5px; }}
+QScrollBar::handle:horizontal {{ background: {SCROLL}; min-width: 30px; border-radius: 5px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 
 QSlider::groove:horizontal {{ height: 4px; background: {SURFACE_3}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
-QSlider::handle:horizontal {{ background: white; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }}
+QSlider::handle:horizontal {{ background: white; border: 1px solid {BORDER_HI}; width: 14px; height: 14px; margin: -6px 0; border-radius: 8px; }}
 
 QMenuBar {{ background: {BG}; border-bottom: 1px solid {BORDER}; }}
 QMenuBar::item {{ padding: 5px 10px; background: transparent; }}
 QMenuBar::item:selected {{ background: {SURFACE_3}; border-radius: 4px; }}
 QMenu {{ background: {SURFACE_2}; border: 1px solid {BORDER}; padding: 4px; }}
 QMenu::item {{ padding: 6px 24px 6px 12px; border-radius: 4px; }}
-QMenu::item:selected {{ background: #1f3b63; }}
+QMenu::item:selected {{ background: {SELECT}; color: {TEXT}; }}
 QMenu::separator {{ height: 1px; background: {BORDER}; margin: 4px 8px; }}
 
 QStatusBar {{ background: {SURFACE}; border-top: 1px solid {BORDER}; color: {MUTED}; }}
@@ -136,30 +181,80 @@ QSplitter::handle {{ background: {BG}; }}
 QSplitter::handle:hover {{ background: {ACCENT}; }}
 QProgressBar {{ background: {SURFACE_3}; border: none; border-radius: 4px; height: 8px; text-align: center; color: transparent; }}
 QProgressBar::chunk {{ background: {ACCENT}; border-radius: 4px; }}
-QDialog {{ background: {SURFACE}; }}
+QDialog, QWizard, QWizardPage {{ background: {SURFACE}; }}
 QDialog QLabel, QWizardPage QLabel, QDialog QCheckBox, QDialog QRadioButton {{ background: transparent; }}
 QWizardPage QCheckBox, QWizardPage QRadioButton {{ background: transparent; }}
+QFrame#WizSide {{ background: {BG}; border-right: 1px solid {BORDER}; }}
+QFrame#WizSide QLabel {{ border: none; background: transparent; }}
 QScrollArea {{ border: none; background: transparent; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 """
 
 
 def apply(app) -> None:
-    app.setStyle("Fusion")
+    if app.style().name().lower() != "fusion":     # never replace the style object at runtime
+        app.setStyle("Fusion")
     pal = QPalette()
     for role, col in [(QPalette.Window, BG), (QPalette.Base, SURFACE_2), (QPalette.AlternateBase, SURFACE),
                       (QPalette.Text, TEXT), (QPalette.WindowText, TEXT), (QPalette.Button, SURFACE_2),
                       (QPalette.ButtonText, TEXT), (QPalette.Highlight, ACCENT),
                       (QPalette.HighlightedText, "#ffffff"), (QPalette.ToolTipBase, SURFACE_3),
-                      (QPalette.ToolTipText, TEXT), (QPalette.PlaceholderText, "#5d6a7a")]:
+                      (QPalette.ToolTipText, TEXT), (QPalette.PlaceholderText, PLACEHOLDER),
+                      (QPalette.Link, ACCENT)]:
         pal.setColor(role, QColor(col))
     app.setPalette(pal)
     f = QFont()
     f.setFamilies(["Inter", "Segoe UI", "SF Pro Text", "Noto Sans", "DejaVu Sans", "Arial"])
     f.setPointSizeF(10)
     app.setFont(f)
-    app.setStyleSheet(QSS)
+    app.setStyleSheet(build_qss())
     pg.setConfigOptions(antialias=True, background=SURFACE, foreground=MUTED)
+
+
+def restyle_plots(root) -> None:
+    """Re-apply plot colours to every pyqtgraph widget under ``root`` (after set_mode)."""
+    for pw in root.findChildren(pg.PlotWidget):
+        pw.setBackground(SURFACE)
+        style_plot(pw)
+        it = pw.getPlotItem()
+        for ax in ("left", "bottom"):
+            lab = it.getAxis(ax).label
+            if lab is not None:
+                lab.setDefaultTextColor(QColor(MUTED))
+        if it.legend is not None:
+            it.legend.setBrush(legend_brush())
+            it.legend.setLabelTextColor(MUTED)
+
+
+# icons whose colour follows the theme are re-created on mode change
+_ICON_REG: dict = {}      # QIcon.cacheKey() -> (name, color, size)
+
+
+def refresh_icons(root, old: dict) -> None:
+    """Swap icons drawn in the previous palette's TEXT/MUTED/ACCENT colours for the new ones."""
+    from PySide6.QtGui import QAction
+    from PySide6.QtWidgets import QAbstractButton, QTabWidget
+    remap = {old["TEXT"]: TEXT, old["MUTED"]: MUTED, old["ACCENT_2"]: ACCENT_2, old["ACCENT"]: ACCENT}
+
+    def fix(ic):
+        meta = _ICON_REG.get(ic.cacheKey()) if ic is not None else None
+        if meta and meta[1] in remap:
+            return icon(meta[0], remap[meta[1]], meta[2])
+        return None
+
+    for w in root.findChildren(QAbstractButton):
+        n = fix(w.icon())
+        if n is not None:
+            w.setIcon(n)
+    for a in root.findChildren(QAction):
+        n = fix(a.icon())
+        if n is not None:
+            a.setIcon(n)
+    for tw in root.findChildren(QTabWidget):
+        for i in range(tw.count()):
+            n = fix(tw.tabIcon(i))
+            if n is not None:
+                tw.setTabIcon(i, n)
 
 
 def style_plot(pw: pg.PlotWidget | pg.PlotItem, xlabel: str = "", ylabel: str = "") -> None:
@@ -174,6 +269,25 @@ def style_plot(pw: pg.PlotWidget | pg.PlotItem, xlabel: str = "", ylabel: str = 
         item.setLabel("bottom", xlabel, color=MUTED)
     if ylabel:
         item.setLabel("left", ylabel, color=MUTED)
+    no_si_prefix(item)
+
+
+def no_si_prefix(item) -> None:
+    """Disable pyqtgraph's automatic SI-prefix axis scaling. Must be re-applied after every
+    ``setLabel`` call: in pyqtgraph ≥ 0.13.4 setLabel resets the enable ranges, and the axis then
+    silently multiplies values by 1000 for ranges below 1 even with enableAutoSIPrefix(False)."""
+    item = item.getPlotItem() if isinstance(item, pg.PlotWidget) else item
+    for ax in ("left", "bottom", "right", "top"):
+        a = item.getAxis(ax)
+        a.autoSIPrefix = False
+        if hasattr(a, "setSIPrefixEnableRanges"):
+            a.setSIPrefixEnableRanges(())
+        a.updateAutoSIPrefix() if hasattr(a, "updateAutoSIPrefix") else None
+
+
+def set_axis_label(item, axis: str, text: str) -> None:
+    item.setLabel(axis, text, color=MUTED)
+    no_si_prefix(item)
 
 
 # ------------------------------------------------------------------ icons (stroke style, 24x24)
@@ -204,11 +318,19 @@ _ICONS = {
     "download": '<path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/>',
     "skip_back": '<polygon points="19 5 9 12 19 19" fill="C" stroke="none"/><line x1="5" y1="5" x2="5" y2="19"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+    "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    "moon": '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    "report": '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h7M9 17h7M9 9h2"/>',
 }
 
 
-@lru_cache(maxsize=256)
-def icon(name: str, color: str = TEXT, size: int = 18) -> QIcon:
+def icon(name: str, color: str = None, size: int = 18) -> QIcon:
+    """Stroke icon in ``color`` (default: current theme text colour)."""
+    return _icon(name, color or TEXT, size)
+
+
+@lru_cache(maxsize=512)
+def _icon(name: str, color: str, size: int) -> QIcon:
     body = _ICONS.get(name, _ICONS["activity"]).replace('"C"', f'"{color}"')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" '
            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</svg>')
@@ -221,6 +343,7 @@ def icon(name: str, color: str = TEXT, size: int = 18) -> QIcon:
         r.render(p)
         p.end()
         ic.addPixmap(pm)
+    _ICON_REG[ic.cacheKey()] = (name, color, size)
     return ic
 
 

@@ -7,7 +7,7 @@
     "backend": "simulated",
     "groups": [
       {
-        "id": "grp_86836b2b",
+        "id": "grp_15fc472d",
         "name": "Dynamic (NI 9234)",
         "sample_rate": 10240.0,
         "read_block_s": 0.1,
@@ -15,7 +15,7 @@
         "clock_source": ""
       },
       {
-        "id": "grp_4f607d95",
+        "id": "grp_2a6c1146",
         "name": "Process (NI 9215)",
         "sample_rate": 100.0,
         "read_block_s": 0.1,
@@ -23,7 +23,7 @@
         "clock_source": ""
       },
       {
-        "id": "grp_d87b328e",
+        "id": "grp_ea266e5e",
         "name": "Thermal (NI 9213)",
         "sample_rate": 10.0,
         "read_block_s": 0.2,
@@ -35,9 +35,9 @@
   },
   "channels": [
     {
-      "id": "ch_af04d22b",
+      "id": "ch_d5c09435",
       "name": "MOTOR_DE_ACC",
-      "group_id": "grp_86836b2b",
+      "group_id": "grp_15fc472d",
       "physical_channel": "cDAQ1Mod1/ai0",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -64,9 +64,9 @@
       }
     },
     {
-      "id": "ch_7a45a89a",
+      "id": "ch_5d006c1d",
       "name": "GBX_IN_ACC",
-      "group_id": "grp_86836b2b",
+      "group_id": "grp_15fc472d",
       "physical_channel": "cDAQ1Mod1/ai1",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -98,9 +98,9 @@
       }
     },
     {
-      "id": "ch_17d6290b",
+      "id": "ch_8b313652",
       "name": "GBX_OUT_ACC",
-      "group_id": "grp_86836b2b",
+      "group_id": "grp_15fc472d",
       "physical_channel": "cDAQ1Mod1/ai2",
       "kind": "accelerometer",
       "sensor_class": "vibration",
@@ -132,9 +132,9 @@
       }
     },
     {
-      "id": "ch_e0fb260c",
+      "id": "ch_4eb1e3fb",
       "name": "TACHO",
-      "group_id": "grp_4f607d95",
+      "group_id": "grp_2a6c1146",
       "physical_channel": "cDAQ1Mod2/ai0",
       "kind": "voltage",
       "sensor_class": "speed",
@@ -157,9 +157,9 @@
       }
     },
     {
-      "id": "ch_dabe18bb",
+      "id": "ch_b8b10560",
       "name": "GBX_OIL_T",
-      "group_id": "grp_d87b328e",
+      "group_id": "grp_ea266e5e",
       "physical_channel": "cDAQ1Mod3/ai0",
       "kind": "thermocouple",
       "sensor_class": "temperature",
@@ -187,7 +187,7 @@
   ],
   "subcomponents": [
     {
-      "id": "sub_426b4064",
+      "id": "sub_a2223899",
       "name": "Motor",
       "description": "",
       "channels": [
@@ -196,7 +196,7 @@
       ],
       "indicators": [
         {
-          "id": "ind_75e4f410",
+          "id": "ind_17e4b31a",
           "type_id": "velocity_rms",
           "label": "MOTOR DE velocity",
           "channels": [
@@ -211,7 +211,7 @@
           "enabled": true
         },
         {
-          "id": "ind_5b572b52",
+          "id": "ind_e26facca",
           "type_id": "kurtosis",
           "label": "MOTOR DE kurtosis",
           "channels": [
@@ -229,7 +229,7 @@
           "enabled": true
         },
         {
-          "id": "ind_a45237b4",
+          "id": "ind_24210ea6",
           "type_id": "order_amplitude",
           "label": "MOTOR DE 1X",
           "channels": [
@@ -246,7 +246,7 @@
           "enabled": true
         },
         {
-          "id": "ind_4bc2c72a",
+          "id": "ind_b3a7b704",
           "type_id": "order_amplitude",
           "label": "MOTOR DE 2X",
           "channels": [
@@ -263,7 +263,7 @@
           "enabled": true
         },
         {
-          "id": "ind_77588c9d",
+          "id": "ind_eced09de",
           "type_id": "operating_hours",
           "label": "Operating hours",
           "channels": [
@@ -280,7 +280,7 @@
           "enabled": true
         },
         {
-          "id": "ind_1718799c",
+          "id": "ind_dccb1dbc",
           "type_id": "cycle_count",
           "label": "Start cycles",
           "channels": [
@@ -317,10 +317,12 @@
       "color": "#4ea1ff",
       "kind": "motor",
       "bearings": [],
-      "gears": []
+      "gears": [],
+      "image": "",
+      "sensor_pos": {}
     },
     {
-      "id": "sub_46326802",
+      "id": "sub_acfc571c",
       "name": "Gearbox",
       "description": "Single-stage spur gearbox, 23T pinion on the input shaft, 67T wheel.",
       "channels": [
@@ -331,7 +333,7 @@
       ],
       "indicators": [
         {
-          "id": "ind_390432fd",
+          "id": "ind_ab070a3b",
           "type_id": "velocity_rms",
           "label": "GBX IN velocity",
           "channels": [
@@ -346,7 +348,7 @@
           "enabled": true
         },
         {
-          "id": "ind_5e832e21",
+          "id": "ind_f715da38",
           "type_id": "kurtosis",
           "label": "GBX IN kurtosis",
           "channels": [
@@ -364,7 +366,7 @@
           "enabled": true
         },
         {
-          "id": "ind_56193292",
+          "id": "ind_ffdbda7b",
           "type_id": "order_amplitude",
           "label": "GBX IN 1X",
           "channels": [
@@ -381,7 +383,7 @@
           "enabled": true
         },
         {
-          "id": "ind_ccc7038b",
+          "id": "ind_9075d483",
           "type_id": "order_amplitude",
           "label": "GBX IN 2X",
           "channels": [
@@ -398,7 +400,7 @@
           "enabled": true
         },
         {
-          "id": "ind_8309c94e",
+          "id": "ind_17591aac",
           "type_id": "velocity_rms",
           "label": "GBX OUT velocity",
           "channels": [
@@ -413,7 +415,7 @@
           "enabled": true
         },
         {
-          "id": "ind_1a3f91c0",
+          "id": "ind_a788e737",
           "type_id": "kurtosis",
           "label": "GBX OUT kurtosis",
           "channels": [
@@ -431,7 +433,7 @@
           "enabled": true
         },
         {
-          "id": "ind_6ce8f638",
+          "id": "ind_8b4e8e6b",
           "type_id": "envelope_rms",
           "label": "GBX IN envelope",
           "channels": [
@@ -446,7 +448,7 @@
           "enabled": true
         },
         {
-          "id": "ind_f875debc",
+          "id": "ind_653ac33c",
           "type_id": "bearing_defect",
           "label": "Input DE BPFO",
           "channels": [
@@ -464,7 +466,7 @@
           "enabled": true
         },
         {
-          "id": "ind_5d83f9d2",
+          "id": "ind_853aa5c5",
           "type_id": "bearing_defect",
           "label": "Input DE BPFI",
           "channels": [
@@ -482,7 +484,7 @@
           "enabled": true
         },
         {
-          "id": "ind_50f01ab2",
+          "id": "ind_fa189252",
           "type_id": "bearing_defect",
           "label": "Output DE BPFO",
           "channels": [
@@ -500,7 +502,7 @@
           "enabled": true
         },
         {
-          "id": "ind_cd48a5b6",
+          "id": "ind_536ad6de",
           "type_id": "bearing_defect",
           "label": "Output DE BPFI",
           "channels": [
@@ -518,7 +520,7 @@
           "enabled": true
         },
         {
-          "id": "ind_a5af0aaf",
+          "id": "ind_89eb89ac",
           "type_id": "gear_mesh_amplitude",
           "label": "Stage 1 GMF",
           "channels": [
@@ -536,7 +538,7 @@
           "enabled": true
         },
         {
-          "id": "ind_de8b07c0",
+          "id": "ind_764f53c9",
           "type_id": "gear_ser",
           "label": "Stage 1 SER (pinion)",
           "channels": [
@@ -555,7 +557,7 @@
           "enabled": true
         },
         {
-          "id": "ind_642b8740",
+          "id": "ind_137d08fe",
           "type_id": "gear_ser",
           "label": "Stage 1 SER (wheel)",
           "channels": [
@@ -574,7 +576,7 @@
           "enabled": true
         },
         {
-          "id": "ind_9244e229",
+          "id": "ind_2c7775f7",
           "type_id": "gear_residual_kurtosis",
           "label": "Stage 1 residual kurtosis",
           "channels": [
@@ -591,7 +593,7 @@
           "enabled": true
         },
         {
-          "id": "ind_abc56803",
+          "id": "ind_ac7214dd",
           "type_id": "gear_fm0",
           "label": "Stage 1 FM0",
           "channels": [
@@ -608,7 +610,7 @@
           "enabled": true
         },
         {
-          "id": "ind_3de12a06",
+          "id": "ind_cdfbbd5a",
           "type_id": "statistic",
           "label": "GBX OIL T temp",
           "channels": [
@@ -623,7 +625,7 @@
           "enabled": true
         },
         {
-          "id": "ind_ba060eb2",
+          "id": "ind_be629039",
           "type_id": "rate_of_change",
           "label": "GBX OIL T rate",
           "channels": [
@@ -694,7 +696,26 @@
           "shaft_ratio": 1.0,
           "planetary": false
         }
-      ]
+      ],
+      "image": "builtin:gearbox_stub.svg",
+      "sensor_pos": {
+        "GBX_IN_ACC": [
+          0.25,
+          0.27
+        ],
+        "GBX_OUT_ACC": [
+          0.75,
+          0.62
+        ],
+        "GBX_OIL_T": [
+          0.62,
+          0.86
+        ],
+        "TACHO": [
+          0.06,
+          0.47
+        ]
+      }
     }
   ],
   "logging": {

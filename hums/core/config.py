@@ -182,6 +182,8 @@ class SubcomponentConfig:
     kind: str = "generic"              # see SUBCOMPONENT_KINDS (drives indicator suggestions)
     bearings: List[BearingConfig] = field(default_factory=list)
     gears: List[GearStageConfig] = field(default_factory=list)
+    image: str = ""                    # optional picture of this subcomponent
+    sensor_pos: Dict[str, List[float]] = field(default_factory=dict)  # channel -> normalised marker pos
 
 
 @dataclass
@@ -222,6 +224,8 @@ class ProjectState:
     def rename_channel(self, old: str, new: str) -> None:
         """Propagate a channel rename to every reference."""
         for s in self.subcomponents:
+            if old in s.sensor_pos:
+                s.sensor_pos[new] = s.sensor_pos.pop(old)
             s.channels = [new if c == old else c for c in s.channels]
             s.plot.channels = [new if c == old else c for c in s.plot.channels]
             if s.speed_channel == old:

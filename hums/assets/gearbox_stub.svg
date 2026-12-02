@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1722"/><stop offset="1" stop-color="#0b1118"/>
+    </linearGradient>
+    <linearGradient id="housing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b4757"/><stop offset="1" stop-color="#262f3b"/>
+    </linearGradient>
+    <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8e9bab"/><stop offset="0.5" stop-color="#d7dee6"/><stop offset="1" stop-color="#7d8999"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#16212d" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="700" fill="url(#bg)"/>
+  <rect width="1200" height="700" fill="url(#grid)"/>
+  <!-- housing (top view, cover removed) -->
+  <rect x="260" y="110" width="680" height="470" rx="26" fill="url(#housing)" stroke="#5c6b7e" stroke-width="4"/>
+  <rect x="290" y="140" width="620" height="410" rx="16" fill="#151d27" stroke="#3a4757" stroke-width="2"/>
+  <!-- input shaft (pinion) -->
+  <rect x="70" y="232" width="560" height="36" rx="10" fill="url(#shaft)"/>
+  <!-- output shaft (wheel) -->
+  <rect x="560" y="422" width="580" height="44" rx="12" fill="url(#shaft)"/>
+  <!-- pinion -->
+  <g transform="translate(470,250)">
+    <circle r="78" fill="#2b5fa8" stroke="#8fb6e6" stroke-width="3"/>
+    <circle r="78" fill="none" stroke="#bcd6f5" stroke-width="10" stroke-dasharray="6 6"/>
+    <circle r="22" fill="#1b2a3c" stroke="#8fb6e6" stroke-width="2"/>
+  </g>
+  <!-- wheel -->
+  <g transform="translate(640,444)">
+    <circle r="150" fill="#8a6a12" stroke="#f3cf6b" stroke-width="3" opacity="0.95"/>
+    <circle r="150" fill="none" stroke="#fde7a6" stroke-width="10" stroke-dasharray="6 6"/>
+    <circle r="40" fill="#2a2210" stroke="#f3cf6b" stroke-width="2"/>
+  </g>
+  <!-- bearings -->
+  <g fill="#0d141c" stroke="#e8eef5" stroke-width="3">
+    <rect x="282" y="214" width="40" height="72" rx="6"/>
+    <rect x="878" y="214" width="40" height="72" rx="6" opacity="0.6"/>
+    <rect x="282" y="406" width="40" height="76" rx="6" opacity="0.6"/>
+    <rect x="878" y="406" width="40" height="76" rx="6"/>
+  </g>
+  <!-- oil sump -->
+  <rect x="380" y="590" width="440" height="40" rx="10" fill="#1d4a37" stroke="#2ed573" stroke-width="2"/>
+  <!-- labels -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#9fb0c3" text-anchor="middle">
+    <text x="150" y="215">INPUT (motor)</text>
+    <text x="1050" y="405">OUTPUT (load)</text>
+    <text x="470" y="360">PINION</text>
+    <text x="640" y="640" font-size="18">OIL SUMP</text>
+    <text x="302" y="200" font-size="16">IN-DE</text>
+    <text x="898" y="510" font-size="16">OUT-DE</text>
+  </g>
+  <text x="600" y="680" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#3f4e60" text-anchor="middle">
+    Placeholder subcomponent picture: load your own via the tab's Picture ▸ Choose picture…
+  </text>
+</svg>

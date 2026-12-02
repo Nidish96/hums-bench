@@ -7,6 +7,16 @@ A modular **Health & Usage Monitoring System** platform for engineering assets
 * **Setup wizard**: a guided setup from hardware to sensors, subcomponents, bearings &
   gears, recommended indicators, and the asset picture & logging.
   👉 **[Setup tutorial](docs/SETUP_TUTORIAL.md)**
+* **Channels tab**: one place for acquisition hardware, task groups and all sensor channels,
+  with live values, a live signal preview for checking wiring and scaling, and batch-add from
+  sensor presets.
+* **Test reports**: *Report* (Ctrl+Shift+R) writes a PDF and a self-contained HTML summary of a
+  test. It includes overall and per-subcomponent condition, indicator statistics (min / mean /
+  max / end, time above limits), model outputs, usage, events, trend plots, pictures and the
+  measurement configuration.
+* **Pictures**: one for the whole asset, plus an optional picture per subcomponent with live
+  sensor markers.
+* **Light / dark mode**: the ☀/☾ button in the header (Ctrl+Shift+L).
 * **Bearings & gears**: per-subcomponent kinematics (bearing geometry or catalogue
   multipliers, gear tooth counts, shaft ratios). The tool computes BPFO/BPFI/BSF/FTF, GMF,
   sidebands and the hunting-tooth frequency, overlays them on the spectrum, and offers
@@ -39,7 +49,11 @@ turbine with a reduction gearbox. Press **Start** (F5) and drag the sliders in t
 outputs, overview markers and the event log react. Click a marker or card on the Overview to
 drill into that subcomponent.
 
-![gearbox](docs/img/gearbox_tab.png)
+![gearbox](docs/img/gearbox_picture_dark.png)
+
+| Light mode | Channels tab | Test report (PDF) |
+|---|---|---|
+| ![light](docs/img/overview_light.png) | ![channels](docs/img/channels_tab_light.png) | ![report](docs/img/report_page1.png) |
 
 Other ways to launch:
 

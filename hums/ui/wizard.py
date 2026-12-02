@@ -47,8 +47,7 @@ def _hint(text: str) -> QLabel:
     l = QLabel(text)
     l.setWordWrap(True)
     l.setTextFormat(Qt.RichText)
-    l.setStyleSheet(f"color:{theme.MUTED}; background:{theme.SURFACE_2}; border:1px solid {theme.BORDER}; "
-                    f"border-radius:8px; padding:10px;")
+    l.setObjectName("Hint")
     return l
 
 
@@ -712,13 +711,24 @@ class PicturePage(_Page):
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setMinimumHeight(220)
-        self.preview.setStyleSheet(f"background:{theme.SURFACE_2}; border-radius:8px;")
+        self.preview.setObjectName("Desc")
         gl.addWidget(self.preview, 1)
         n = QLabel("After finishing, click <b>Arrange markers</b> on the Overview and drag each marker onto its part.")
         n.setWordWrap(True)
         n.setProperty("muted", True)
         gl.addWidget(n)
         left.addWidget(g, 1)
+        gs = QGroupBox("Subcomponent pictures (optional – e.g. a close-up of the gearbox with sensor positions)")
+        gsl = QVBoxLayout(gs)
+        self.sub_table = QTableWidget(0, 3)
+        self.sub_table.setHorizontalHeaderLabels(["Subcomponent", "Picture", ""])
+        self.sub_table.verticalHeader().setVisible(False)
+        self.sub_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.sub_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        self.sub_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.sub_table.setMaximumHeight(150)
+        gsl.addWidget(self.sub_table)
+        left.addWidget(gs)
         g2 = QGroupBox("Logging (HDF5)")
         f = QFormLayout(g2)
         h2 = QHBoxLayout()
@@ -742,6 +752,8 @@ class PicturePage(_Page):
         lay.addLayout(left, 3)
         lay.addWidget(_hint(
             "<b>Picture:</b> a side view or P&amp;ID-style drawing works best (PNG, JPG or SVG, ~1600 px wide).<br><br>"
+            "<b>Subcomponent pictures</b> are shown in each tab with one marker per sensor, coloured by the worst "
+            "indicator on that sensor. Place the markers with <i>Picture ▸ Arrange sensor markers</i>.<br><br>"
             "<b>Logging:</b> raw data is written as float32, so disk use ≈ 4 bytes × total sample rate. "
             "Recording is started from the header's <b>Record</b> button; indicator values and events are logged "
             "alongside the raw data, and the full configuration is embedded in each file for offline review."), 2)
@@ -755,6 +767,20 @@ class PicturePage(_Page):
         rate = sum(g.sample_rate * len(p.channels_in_group(g.id)) for g in p.hardware.groups)
         self.size.setText(f"{rate / 1000:.1f} kS/s → {rate * 4 * 3600 / 1e9:.2f} GB per hour")
         self._preview()
+        self.sub_table.setRowCount(len(p.subcomponents))
+        for r, s in enumerate(p.subcomponents):
+            it = QTableWidgetItem(s.name)
+            it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+            self.sub_table.setItem(r, 0, it)
+            self.sub_table.setItem(r, 1, QTableWidgetItem(s.image))
+            b = QPushButton("Browse…")
+            b.clicked.connect(lambda _=False, row=r: self._browse_sub(row))
+            self.sub_table.setCellWidget(r, 2, b)
+
+    def _browse_sub(self, row):
+        f, _ = QFileDialog.getOpenFileName(self, "Subcomponent picture", "", "Images (*.png *.jpg *.jpeg *.svg *.bmp)")
+        if f:
+            self.sub_table.item(row, 1).setText(f)
 
     def _browse(self):
         f, _ = QFileDialog.getOpenFileName(self, "Asset picture", "", "Images (*.png *.jpg *.jpeg *.svg *.bmp)")
@@ -779,6 +805,10 @@ class PicturePage(_Page):
     def validatePage(self):
         p = self.project
         p.asset_image = self.img.text().strip()
+        for r, s in enumerate(p.subcomponents):
+            it = self.sub_table.item(r, 1)
+            if it is not None:
+                s.image = it.text().strip()
         p.logging.directory = self.logdir.text().strip() or "logs"
         p.logging.file_prefix = self.prefix.text().strip() or "hums"
         p.logging.rotate_minutes = self.rotate.value()
@@ -865,7 +895,7 @@ class SetupWizard(QWizard):
         self.finish_page = pages[-1]
         side = self._side = QFrame()      # keep a reference: setSideWidget does not take ownership
         side.setFixedWidth(210)
-        side.setStyleSheet(f"background:{theme.BG}; border-right:1px solid {theme.BORDER};")
+        side.setObjectName("WizSide")
         sl = QVBoxLayout(side)
         sl.setContentsMargins(16, 20, 12, 20)
         t = QLabel("SETUP")

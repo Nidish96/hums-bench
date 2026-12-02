@@ -219,12 +219,12 @@ class KPITile(QFrame):
         ic.setPixmap(theme.icon(icon_name, theme.ACCENT, 22).pixmap(22, 22))
         ic.setFixedSize(QSize(36, 36))
         ic.setAlignment(Qt.AlignCenter)
-        ic.setStyleSheet(f"background: #142339; border-radius: 8px;")
+        ic.setObjectName("KpiIcon")
         lay.addWidget(ic)
         col = QVBoxLayout()
         col.setSpacing(0)
         self.title = QLabel(title.upper())
-        self.title.setStyleSheet(f"color: {theme.MUTED}; font-size: 8pt; font-weight: 600; letter-spacing: 0.6px;")
+        self.title.setObjectName("KpiTitle")
         self.value = QLabel("—")
         self.value.setStyleSheet("font-size: 15pt; font-weight: 600;")
         col.addWidget(self.title)
@@ -233,11 +233,17 @@ class KPITile(QFrame):
 
     def set(self, text: str, color: str = None):
         self.value.setText(text)
+        self._color = color
         self.value.setStyleSheet(f"font-size: 15pt; font-weight: 600; color: {color or theme.TEXT};")
+
+    def restyle(self):
+        self.value.setStyleSheet(f"font-size: 15pt; font-weight: 600; color: {getattr(self, '_color', None) or theme.TEXT};")
 
 
 def hline():
     f = QFrame()
     f.setFrameShape(QFrame.HLine)
-    f.setStyleSheet(f"color: {theme.BORDER}; background: {theme.BORDER}; max-height: 1px;")
+    f.setObjectName("HLine")
+    f.setFrameShape(QFrame.NoFrame)
+    f.setFixedHeight(1)
     return f

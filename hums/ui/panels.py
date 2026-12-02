@@ -1,4 +1,4 @@
-"""Dockable panels: channels, events & alarms, simulator, offline playback bar."""
+"""Dockable panels: events & alarms, simulator, offline playback bar."""
 from __future__ import annotations
 
 import csv
@@ -25,96 +25,6 @@ def _btn(icon, text, tip=""):
     b = QPushButton(theme.icon(icon), text)
     b.setToolTip(tip)
     return b
-
-
-# =============================================================================== channels
-class ChannelsPanel(QWidget):
-    add_requested = Signal()
-    edit_requested = Signal(str)       # channel id
-    delete_requested = Signal(str)
-    duplicate_requested = Signal(str)
-    hardware_requested = Signal()
-
-    COLS = ["Channel", "Live value", "Group", "Physical", "Type", "Class"]
-
-    def __init__(self, project: ProjectState, hub: DataHub, parent=None):
-        super().__init__(parent)
-        self.project, self.hub = project, hub
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(8, 8, 8, 8)
-        bar = QHBoxLayout()
-        b = _btn("plus", "Add channel")
-        b.clicked.connect(self.add_requested)
-        bar.addWidget(b)
-        b = _btn("cpu", "Hardware…", "Backend, task groups / sample clocks, device discovery")
-        b.clicked.connect(self.hardware_requested)
-        bar.addWidget(b)
-        bar.addStretch(1)
-        self.count = QLabel()
-        self.count.setProperty("muted", True)
-        bar.addWidget(self.count)
-        lay.addLayout(bar)
-        self.table = QTableWidget(0, len(self.COLS))
-        self.table.setHorizontalHeaderLabels(self.COLS)
-        self.table.verticalHeader().setVisible(False)
-        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setAlternatingRowColors(True)
-        self.table.setShowGrid(False)
-        self.table.verticalHeader().setDefaultSectionSize(26)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-        self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.cellDoubleClicked.connect(lambda r, c: self._emit(self.edit_requested, r))
-        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
-        self.table.customContextMenuRequested.connect(self._menu)
-        lay.addWidget(self.table)
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._live)
-        self._timer.start(500)
-        self.rebuild()
-
-    def _emit(self, sig, row):
-        it = self.table.item(row, 0)
-        if it:
-            sig.emit(it.data(Qt.UserRole))
-
-    def _menu(self, pos):
-        row = self.table.rowAt(pos.y())
-        m = QMenu(self)
-        if row >= 0:
-            m.addAction(theme.icon("edit"), "Edit…", lambda: self._emit(self.edit_requested, row))
-            m.addAction(theme.icon("layers"), "Duplicate", lambda: self._emit(self.duplicate_requested, row))
-            m.addAction(theme.icon("trash"), "Delete", lambda: self._emit(self.delete_requested, row))
-            m.addSeparator()
-        m.addAction(theme.icon("plus"), "Add channel…", self.add_requested.emit)
-        m.exec(self.table.viewport().mapToGlobal(pos))
-
-    def rebuild(self):
-        p = self.project
-        self.table.setRowCount(len(p.channels))
-        for r, c in enumerate(p.channels):
-            g = p.group(c.group_id)
-            vals = [c.name, "—", g.name if g else "⚠ none", c.physical_channel, c.kind, c.sensor_class]
-            for k, v in enumerate(vals):
-                it = QTableWidgetItem(v)
-                if k == 0:
-                    it.setData(Qt.UserRole, c.id)
-                    it.setToolTip(c.description)
-                if not c.enabled:
-                    it.setForeground(QColor("#56616f"))
-                if k == 1:
-                    it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
-                self.table.setItem(r, k, it)
-        self.count.setText(f"{len(p.channels)} channels · {len(p.hardware.groups)} task groups")
-
-    def _live(self):
-        if not self.isVisible():
-            return
-        for r, c in enumerate(self.project.channels):
-            it = self.table.item(r, 1)
-            if it is None:
-                continue
-            it.setText(fmt_value(self.hub.last_value(c.name), c.units) if self.hub.has(c.name) else "—")
 
 
 # =============================================================================== events

@@ -4,6 +4,11 @@
 
 * **Header**: logo, project name, **Online / Offline** switch, **Start/Stop** (F5),
   **Record** (F6), overall asset status and clock.
+* **Channels tab**: acquisition backend, task groups (one card per sample clock; click to
+  filter) and every channel. Tick *On* to enable or disable a channel, double-click to edit,
+  and use **Add sensors** to add several from a preset. Select a channel to see its **live
+  preview** (waveform, mean, RMS, min/max, peak-peak). This is the quickest way to check wiring,
+  polarity and scaling.
 * **Overview tab**: KPI tiles (asset health, active alarms, warnings, data time, source), the
   asset picture with live status markers, and one *at-a-glance* card per subcomponent showing
   its worst issues, key indicators with sparklines, and model outputs. Click any marker or card
@@ -52,6 +57,42 @@ Ctrl+Shift+N). See [SETUP_TUTORIAL.md](SETUP_TUTORIAL.md). The manual route:
 * **Baseline**: derives warning/alarm limits from the recent healthy trend (mean × factor or
   mean + k·σ). Use it for indicators that have no universal limit.
 
+## Pictures
+
+* **Asset picture** (Overview ▸ *Asset image…*): one marker per subcomponent.
+* **Subcomponent picture** (tab ▸ *Picture* ▸ *Choose picture…*): a close-up, e.g. the
+  gearbox with its accelerometers. Each channel of the subcomponent gets a small marker,
+  coloured by the worst indicator using that channel. Hover for the live value and the
+  indicator values; click a marker to plot that channel and select its indicators. Place the
+  markers with *Picture ▸ Arrange sensor markers*. Pictures and marker positions are saved in
+  the project. The wizard's *Picture & logging* step can set them as well.
+
+## Test report
+
+After a test, click **Report** in the header (*File ▸ Generate test report…*, Ctrl+Shift+R):
+
+1. Enter the test information (test ID, operator, location, notes, conclusions).
+2. Choose the time window (default: since acquisition was started, or the whole log offline).
+   In offline mode, tick *Analyse the whole log first* so the full recording is covered.
+3. Pick the content and formats: PDF and/or self-contained HTML.
+
+The report contains:
+* a summary: condition at the end and worst during the test, alarm/warning counts, and
+  findings per subcomponent with peak values, times and % of time above warning;
+* usage during the test (operating hours, cycles: start / end / delta);
+* per subcomponent: the picture with sensor markers, an indicator table (min / mean / max /
+  end, thresholds, time above warning, worst state), model outputs, trend plots with threshold
+  lines (exceeding indicators first) and kinematics;
+* the event list, notes and conclusions, and a configuration appendix (task groups, channels,
+  sensitivities).
+
+Reports are saved in a `reports/` folder next to the project file by default.
+
+## Light / dark mode
+
+Click the ☀ / ☾ button at the right of the header, or *View ▸ Toggle light / dark mode*
+(Ctrl+Shift+L). The choice is remembered. Reports always use a light, print-friendly style.
+
 ## Online mode
 
 * **Start** runs acquisition; indicators are evaluated every *evaluation interval* (Project
@@ -97,5 +138,7 @@ Ctrl+Shift+N). See [SETUP_TUTORIAL.md](SETUP_TUTORIAL.md). The manual route:
 | Ctrl+T | Add subcomponent |
 | Ctrl+R | Reload plug-ins |
 | Ctrl+Shift+N | Setup wizard |
+| Ctrl+Shift+R | Generate test report |
+| Ctrl+Shift+L | Light / dark mode |
 | F1 | Setup tutorial |
 | F11 | Full screen |

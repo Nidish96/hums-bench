@@ -71,7 +71,7 @@ class Marker(QGraphicsObject):
     def paint(self, p: QPainter, opt, w=None):
         p.setRenderHint(QPainter.Antialiasing)
         c = QColor(theme.sev_color(self.sev))
-        r = self.R
+        r = 9 if self.view.compact else self.R
         if self._pulse > 0:
             pc = QColor(c)
             pc.setAlphaF(0.6 * (1 - self._pulse))
@@ -84,7 +84,7 @@ class Marker(QGraphicsObject):
         p.setPen(Qt.NoPen)
         p.setBrush(glow)
         p.drawEllipse(QPointF(0, 0), r + 6, r + 6)
-        p.setBrush(QColor("#0b1016"))
+        p.setBrush(QColor(theme.SURFACE))
         p.setPen(QPen(c, 3))
         p.drawEllipse(QPointF(0, 0), r, r)
         p.setBrush(c)
@@ -92,14 +92,15 @@ class Marker(QGraphicsObject):
         p.drawEllipse(QPointF(0, 0), r * 0.5, r * 0.5)
         # label
         f = QFont()
-        f.setPointSizeF(9.5)
+        f.setPointSizeF(8.5 if self.view.compact else 9.5)
         f.setBold(True)
         p.setFont(f)
         fm = p.fontMetrics()
         txt = self.name
         tw = fm.horizontalAdvance(txt) + 18
-        rect = QRectF(-tw / 2, -r - 34, tw, 24)
-        p.setBrush(QColor(18, 25, 34, 235))
+        hh = 20 if self.view.compact else 24
+        rect = QRectF(-tw / 2, -r - hh - 8, tw, hh)
+        p.setBrush(QColor(*theme.MARKER_BG))
         p.setPen(QPen(c if self._hover else QColor(theme.BORDER), 1.2))
         p.drawRoundedRect(rect, 6, 6)
         p.setPen(QColor(theme.TEXT))
@@ -129,25 +130,33 @@ class AssetView(QGraphicsView):
     marker_clicked = Signal(str)
     marker_moved_signal = Signal(str, float, float)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, compact: bool = False, fallback_stub: bool = True):
         super().__init__(parent)
+        self.compact = compact            # small markers (sensor positions on a component picture)
+        self.fallback_stub = fallback_stub
         self.setScene(QGraphicsScene(self))
         self.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setFrameShape(QGraphicsView.NoFrame)
-        self.setStyleSheet(f"background: {theme.SURFACE}; border-radius: 10px;")
-        self.setBackgroundBrush(QBrush(QColor(theme.SURFACE)))
+        self.restyle()
         self._img = None
         self._rect = QRectF(0, 0, 1600, 800)
         self.markers: dict[str, Marker] = {}
         self.edit_mode = False
+
+    def restyle(self):
+        self.setStyleSheet(f"background: {theme.SURFACE}; border-radius: 10px;")
+        self.setBackgroundBrush(QBrush(QColor(theme.SURFACE)))
+        self.scene().update() if self.scene() else None
 
     # ------------------------------------------------------------------ image
     def set_image(self, path: str = ""):
         if self._img is not None:
             self.scene().removeItem(self._img)
             self._img = None
+        if path and path.startswith("builtin:"):
+            path = str(ASSETS / path[len("builtin:"):])
         p = Path(path) if path else None
         if p is None or not p.exists():
             p = ASSETS / "asset_stub.svg"

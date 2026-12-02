@@ -22,6 +22,7 @@ from hums.core.status import Severity
 from hums.core.trends import TrendStore
 from hums.indicators import dsp
 from hums.ui import theme
+from hums.ui.widgets.asset_view import AssetView
 from hums.ui.widgets.common import Card, StatusPill, fmt_value
 
 
@@ -53,7 +54,7 @@ class ModelCard(Card):
         t = QLabel(f"<b>{cfg.label}</b>")
         top.addWidget(t)
         k = QLabel(self.kind.upper())
-        k.setStyleSheet(f"color:{theme.MUTED}; font-size:8pt; border:1px solid {theme.BORDER}; border-radius:4px; padding:1px 5px;")
+        k.setObjectName("Chip")
         top.addWidget(k)
         top.addStretch(1)
         self.pill = StatusPill(compact=True)
@@ -92,7 +93,8 @@ class ModelCard(Card):
                     row = QHBoxLayout()
                     lab = QLabel(name)
                     lab.setFixedWidth(120)
-                    lab.setStyleSheet(f"color:{theme.MUTED}; font-size:9pt;")
+                    lab.setProperty("muted", True)
+                    lab.setStyleSheet("font-size:9pt;")
                     bar = QProgressBar()
                     bar.setRange(0, 1000)
                     bar.setTextVisible(False)
@@ -110,7 +112,7 @@ class ModelCard(Card):
                 p = float(p) if p is not None and math.isfinite(p) else 0.0
                 b.setValue(int(round(p * 1000)))
                 b._pct.setText(f"{100 * p:.0f}%")
-                c = theme.sev_color(r.severity) if name == out.label else "#3a5a85"
+                c = theme.sev_color(r.severity) if name == out.label else theme.BAR_OTHER
                 b.setStyleSheet(f"QProgressBar::chunk {{ background: {c}; border-radius: 4px; }}")
         else:
             self.value.setText(fmt_value(r.value, r.unit))
@@ -172,13 +174,28 @@ class SubcomponentTab(QWidget):
         self.pill = StatusPill()
         head.addWidget(self.pill, 0, Qt.AlignVCenter)
         self.rpm_lbl = QLabel()
-        self.rpm_lbl.setStyleSheet(f"color:{theme.MUTED}; margin-left: 12px;")
+        self.rpm_lbl.setProperty("muted", True)
+        self.rpm_lbl.setStyleSheet("margin-left: 12px;")
         head.addWidget(self.rpm_lbl, 0, Qt.AlignVCenter)
         head.addStretch(1)
         head.addWidget(_tool("plus", "Add a fault/defect indicator", lambda: self.request_add_indicator.emit(self.sub.id), "Indicator"))
         head.addWidget(_tool("brain", "Add an ML model (classifier / RUL / anomaly)", lambda: self.request_add_model.emit(self.sub.id), "Model"))
         head.addWidget(_tool("bolt", "Suggest indicators from sensors, type, bearings and gears", lambda: self.request_suggest.emit(self.sub.id), "Suggest"))
         head.addWidget(_tool("gauge", "Derive thresholds from healthy-state statistics", lambda: self.request_baseline.emit(self.sub.id), "Baseline"))
+        self.pic_btn = _tool("image", "Picture of this subcomponent with sensor markers", lambda: None, "Picture")
+        pm = QMenu(self)
+        pm.addAction(theme.icon("image"), "Choose picture…", self._choose_picture)
+        self.arrange_act = pm.addAction(theme.icon("move"), "Arrange sensor markers")
+        self.arrange_act.setCheckable(True)
+        self.arrange_act.toggled.connect(self._arrange)
+        self.show_pic_act = pm.addAction("Show picture panel")
+        self.show_pic_act.setCheckable(True)
+        self.show_pic_act.setChecked(True)
+        self.show_pic_act.toggled.connect(lambda on: self.pic_panel.setVisible(on and bool(self.sub.image)))
+        pm.addSeparator()
+        pm.addAction(theme.icon("trash"), "Remove picture", self._remove_picture)
+        self.pic_btn.setMenu(pm)
+        head.addWidget(self.pic_btn)
         head.addWidget(_tool("cpu", "Bearings & gears: geometry, tooth counts, defect / mesh frequencies", lambda: self.request_kinematics.emit(self.sub.id), "Kinematics"))
         head.addWidget(_tool("settings", "Edit subcomponent (name, type, channels, speed reference)", lambda: self.request_edit.emit(self.sub.id), "Configure"))
         root.addLayout(head)
@@ -223,7 +240,7 @@ class SubcomponentTab(QWidget):
         theme.style_plot(self.wf, "time [s]", "")
         self.wf.setClipToView(True)
         self.wf.setDownsampling(auto=True, mode="peak")
-        self.wf_legend = self.wf.addLegend(offset=(-10, 10), labelTextColor=theme.MUTED, brush=pg.mkBrush(18, 25, 34, 200))
+        self.wf_legend = self.wf.addLegend(offset=(-10, 10), labelTextColor=theme.MUTED, brush=theme.legend_brush())
         wl.addWidget(self.wf, 1)
         left.addWidget(wf_panel)
 
@@ -267,13 +284,13 @@ class SubcomponentTab(QWidget):
         sl.addWidget(self.sp, 1)
         self._order_lines = []
         self._marker_style = {
-            "shaft": (QColor(255, 255, 255, 70), theme.MUTED, 0.93),
+            "shaft": (QColor(*theme.GRID_LINE), theme.MUTED, 0.93),
             "bearing": (QColor(255, 159, 67, 150), "#ff9f43", 0.80),
             "gear": (QColor(254, 202, 87, 170), "#feca57", 0.67),
             "sideband": (QColor(254, 202, 87, 70), "#8a7a3a", 0.55),
         }
         for k in range(60):
-            ln = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen(QColor(255, 255, 255, 70), width=1, style=Qt.DashLine),
+            ln = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen(QColor(*theme.GRID_LINE), width=1, style=Qt.DashLine),
                                  label="", labelOpts={"position": 0.92, "color": theme.MUTED, "rotateAxis": (1, 0)})
             ln.setVisible(False)
             self.sp.addItem(ln, ignoreBounds=True)
@@ -296,16 +313,35 @@ class SubcomponentTab(QWidget):
         tl.addLayout(bar)
         self.tr = pg.PlotWidget(axisItems={"bottom": pg.DateAxisItem()})
         theme.style_plot(self.tr)
-        self.tr_legend = self.tr.addLegend(offset=(10, 10), labelTextColor=theme.MUTED, brush=pg.mkBrush(18, 25, 34, 200))
+        self.tr_legend = self.tr.addLegend(offset=(10, 10), labelTextColor=theme.MUTED, brush=theme.legend_brush())
         tl.addWidget(self.tr, 1)
         left.addWidget(tr_panel)
         left.setSizes([300, 260, 260])
 
         # right: indicators + models
-        right = QWidget()
-        rl = QVBoxLayout(right)
-        rl.setContentsMargins(0, 0, 0, 0)
-        rl.setSpacing(10)
+        right = QSplitter(Qt.Vertical)
+        right.setChildrenCollapsible(False)
+        self.pic_panel = QFrame()
+        self.pic_panel.setObjectName("Panel")
+        pl = QVBoxLayout(self.pic_panel)
+        pl.setContentsMargins(10, 8, 10, 10)
+        hb = QHBoxLayout()
+        lab = QLabel("Picture & sensor locations")
+        lab.setObjectName("SectionTitle")
+        hb.addWidget(lab)
+        hb.addStretch(1)
+        self.pic_hint = QLabel("click a sensor to plot it")
+        self.pic_hint.setProperty("muted", True)
+        hb.addWidget(self.pic_hint)
+        pl.addLayout(hb)
+        self.pic_view = AssetView(compact=True)
+        self.pic_view.setMinimumHeight(160)
+        self.pic_view.marker_clicked.connect(self._sensor_clicked)
+        self.pic_view.marker_moved_signal.connect(self._sensor_moved)
+        pl.addWidget(self.pic_view, 1)
+        right.addWidget(self.pic_panel)
+        rl = right
+        rl.setHandleWidth(10)
         ind_panel = QFrame()
         ind_panel.setObjectName("Panel")
         il = QVBoxLayout(ind_panel)
@@ -316,7 +352,7 @@ class SubcomponentTab(QWidget):
         hb.addWidget(lab)
         hb.addStretch(1)
         b = QToolButton()
-        b.setIcon(theme.icon("plus", theme.TEXT, 16))
+        b.setIcon(theme.icon("plus", None, 16))
         b.setToolTip("Add indicator")
         b.clicked.connect(lambda: self.request_add_indicator.emit(self.sub.id))
         hb.addWidget(b)
@@ -342,7 +378,7 @@ class SubcomponentTab(QWidget):
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._table_menu)
         il.addWidget(self.table, 1)
-        rl.addWidget(ind_panel, 5)
+        rl.addWidget(ind_panel)
 
         mdl_panel = QFrame()
         mdl_panel.setObjectName("Panel")
@@ -354,7 +390,7 @@ class SubcomponentTab(QWidget):
         hb.addWidget(lab)
         hb.addStretch(1)
         b = QToolButton()
-        b.setIcon(theme.icon("plus", theme.TEXT, 16))
+        b.setIcon(theme.icon("plus", None, 16))
         b.setToolTip("Add model")
         b.clicked.connect(lambda: self.request_add_model.emit(self.sub.id))
         hb.addWidget(b)
@@ -367,7 +403,8 @@ class SubcomponentTab(QWidget):
         self.model_lay.setSpacing(8)
         scroll.setWidget(self.model_host)
         ml.addWidget(scroll, 1)
-        rl.addWidget(mdl_panel, 6)
+        rl.addWidget(mdl_panel)
+        right.setSizes([260, 300, 330])
 
         split.addWidget(right)
         split.setSizes([900, 560])
@@ -386,7 +423,7 @@ class SubcomponentTab(QWidget):
         self.log_cb.blockSignals(True)
         self.log_cb.setChecked(s.plot.spectrum_log)
         self.log_cb.blockSignals(False)
-        self.sp.setLabel('left', 'amplitude [dB]' if s.plot.spectrum_log else 'amplitude', color=theme.MUTED)
+        theme.set_axis_label(self.sp, 'left', 'amplitude [dB]' if s.plot.spectrum_log else 'amplitude')
         # channel menu
         self.chan_menu.clear()
         for c in s.channels:
@@ -399,6 +436,7 @@ class SubcomponentTab(QWidget):
             a = self.chan_menu.addAction("(no channels – use Configure)")
             a.setEnabled(False)
         self._build_curves()
+        self._rebuild_picture()
         # indicator table
         self.table.setRowCount(len(s.indicators))
         for r, ic in enumerate(s.indicators):
@@ -411,7 +449,7 @@ class SubcomponentTab(QWidget):
             items[1].setData(Qt.UserRole, ic.id)
             if not ic.enabled:
                 for it in items:
-                    it.setForeground(QColor("#56616f"))
+                    it.setForeground(QColor(theme.INACTIVE))
             items[0].setIcon(theme.dot_icon(theme.sev_color(Severity.UNKNOWN)))
             f = QFont()
             f.setBold(True)
@@ -426,6 +464,7 @@ class SubcomponentTab(QWidget):
         while self.model_lay.count():
             w = self.model_lay.takeAt(0).widget()
             if w:
+                w.setParent(None)
                 w.deleteLater()
         self.model_cards: Dict[str, ModelCard] = {}
         for mc in s.models:
@@ -476,7 +515,7 @@ class SubcomponentTab(QWidget):
         self.sub.plot.time_span_s = self.span.value()
         self.sub.plot.spectrum_max_hz = self.fmax.value()
         self.sub.plot.spectrum_log = self.log_cb.isChecked()
-        self.sp.setLabel('left', 'amplitude [dB]' if self.sub.plot.spectrum_log else 'amplitude', color=theme.MUTED)
+        theme.set_axis_label(self.sp, 'left', 'amplitude [dB]' if self.sub.plot.spectrum_log else 'amplitude')
         self.plot_config_changed.emit()
 
     # ================================================================== table interaction
@@ -514,8 +553,83 @@ class SubcomponentTab(QWidget):
         self.refresh_trend()
 
     # ================================================================== live updates
+    # ================================================================== picture
+    def _rebuild_picture(self):
+        s = self.sub
+        has = bool(s.image)
+        self.pic_panel.setVisible(has and self.show_pic_act.isChecked())
+        if not has:
+            return
+        self.pic_view.set_image(s.image)
+        n = len(s.channels)
+        for i, c in enumerate(s.channels):
+            if c not in s.sensor_pos:
+                s.sensor_pos[c] = [round(0.1 + 0.8 * (i / max(n - 1, 1)), 3), 0.88]
+        self.pic_view.set_markers([(c, c, s.sensor_pos[c]) for c in s.channels])
+        self.pic_view.set_edit_mode(self.arrange_act.isChecked())
+
+    def _choose_picture(self):
+        from PySide6.QtWidgets import QFileDialog
+        f, _ = QFileDialog.getOpenFileName(self, f"Picture of {self.sub.name}", "",
+                                           "Images (*.png *.jpg *.jpeg *.bmp *.svg);;All files (*)")
+        if f:
+            self.sub.image = f
+            self.show_pic_act.setChecked(True)
+            self._rebuild_picture()
+            self.plot_config_changed.emit()
+            self.pic_hint.setText("use Picture ▸ Arrange sensor markers to place the sensors")
+
+    def _remove_picture(self):
+        self.sub.image = ""
+        self._rebuild_picture()
+        self.plot_config_changed.emit()
+
+    def _arrange(self, on):
+        self.pic_view.set_edit_mode(on)
+        self.pic_hint.setText("drag the sensor markers, then untick Arrange" if on else "click a sensor to plot it")
+
+    def _sensor_moved(self, ch, x, y):
+        self.sub.sensor_pos[ch] = [round(x, 4), round(y, 4)]
+        self.plot_config_changed.emit()
+
+    def _sensor_clicked(self, ch):
+        if ch not in self.sub.plot.channels:
+            self.sub.plot.channels.append(ch)
+            for a in self.chan_menu.actions():
+                if a.text() == ch:
+                    a.blockSignals(True)
+                    a.setChecked(True)
+                    a.blockSignals(False)
+            self._build_curves()
+        rows = [r for r in range(self.table.rowCount())
+                if ch in next((i.channels for i in self.sub.indicators if i.id == self._row_id(r)), [])]
+        self.table.clearSelection()
+        for r in rows:
+            self.table.selectRow(r) if r == rows[0] else self.table.item(r, 1).setSelected(True)
+
+    def _update_picture_status(self, r: SubResult):
+        if not self.sub.image:
+            return
+        by_ch: Dict[str, list] = {}
+        res = {x.id: x for x in r.indicators}
+        for ic in self.sub.indicators:
+            x = res.get(ic.id)
+            if x is None:
+                continue
+            for c in ic.channels:
+                by_ch.setdefault(c, []).append(x)
+        for c in self.sub.channels:
+            lst = by_ch.get(c, [])
+            sev = Severity.worst([x.severity for x in lst if x.severity != Severity.UNKNOWN]) if any(
+                x.severity != Severity.UNKNOWN for x in lst) else (Severity.NORMAL if self.hub.has(c) else Severity.UNKNOWN)
+            ch = self.project.channel(c)
+            live = fmt_value(self.hub.last_value(c), ch.units if ch else "") if self.hub.has(c) else "no data"
+            summary = f"Live: {live}<br>" + "<br>".join(f"{x.label}: {fmt_value(x.value, x.unit)}" for x in lst[:6])
+            self.pic_view.set_status(c, sev, summary)
+
     def update_results(self, r: SubResult):
         self._last = r
+        self._update_picture_status(r)
         self.pill.set(r.severity)
         by_id = {x.id: x for x in r.indicators}
         for row in range(self.table.rowCount()):

@@ -162,6 +162,9 @@ was suggested. Untick anything you don't want.
 ## 7. Picture & logging
 
 * **Asset picture**: choose your image. After finishing, place the markers (step 8).
+* **Subcomponent pictures** (optional): a close-up per subcomponent. Its tab then shows one
+  marker per sensor, coloured by the worst indicator on that sensor. Place the markers with
+  *Picture ▸ Arrange sensor markers* in the tab.
 * **Logging**: the directory, file prefix and rotation interval. The page estimates disk
   use. Raw data is stored as float32, about 4 bytes × aggregate sample rate, so 77 kS/s comes
   to about 1.1 GB per hour.
@@ -213,6 +216,8 @@ Common practice for bearing and gear amplitudes is warning at 2–3 × baseline 
 * **＋ Indicator** adds any indicator manually, including a custom NumPy expression.
 * **＋ Model** attaches your ML models (LSTM RUL, CNN classifiers…). See
   [MODEL_INTEGRATION.md](MODEL_INTEGRATION.md).
+* The **Channels** tab lets you check every sensor's live signal and add or edit channels later.
+* After a test, **Report** (Ctrl+Shift+R) writes a PDF / HTML summary for your records.
 * **Record** logs everything to HDF5. Use **Offline** mode to replay it and **Analyse whole
   file** for full-length trends.
 

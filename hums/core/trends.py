@@ -30,5 +30,11 @@ class TrendStore:
             t, v = t[-last:], v[-last:]
         return t, v
 
+    def time_range(self):
+        """(t_min, t_max) over all stored series, or None when empty."""
+        lo = [ts[0] for ts, _ in self._d.values() if len(ts)]
+        hi = [ts[-1] for ts, _ in self._d.values() if len(ts)]
+        return (min(lo), max(hi)) if lo else None
+
     def clear(self) -> None:
         self._d.clear()
