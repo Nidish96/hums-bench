@@ -417,6 +417,7 @@ _ICONS = {
     "clock": '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
     "grip": '<circle cx="9" cy="6" r="1.3" fill="C"/><circle cx="15" cy="6" r="1.3" fill="C"/><circle cx="9" cy="12" r="1.3" fill="C"/><circle cx="15" cy="12" r="1.3" fill="C"/><circle cx="9" cy="18" r="1.3" fill="C"/><circle cx="15" cy="18" r="1.3" fill="C"/>',
     "float": '<rect x="4" y="8" width="12" height="12" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v9"/>',
+    "dock": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 9l-4 4"/><polyline points="10 9 10 13 14 13"/>',
     "close": '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
     "panels": '<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/>',
     "lock": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',

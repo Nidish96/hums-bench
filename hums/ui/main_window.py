@@ -208,7 +208,20 @@ class MainWindow(QMainWindow):
         if hasattr(self, "lock_act") and self.lock_act.isChecked() != locked:
             self.lock_act.setChecked(locked)
 
+    def dock_all_floating(self):
+        """Bring every floating panel (main docks and panels inside tabs) back into the window."""
+        n = 0
+        for p in self.findChildren(Panel):
+            if p.isFloating():
+                p.dock_back()
+                n += 1
+        for d in (self.dock_events, self.dock_sim):
+            if d.isHidden() and d is self.dock_events:
+                d.show()
+        self.statusBar().showMessage(f"Docked {n} floating panel(s)" if n else "No floating panels", 5000)
+
     def move_dock(self, dock, area):
+        dock._native_timer.stop()
         dock.setFloating(False)
         self.removeDockWidget(dock)
         self.addDockWidget(area, dock)
@@ -225,6 +238,7 @@ class MainWindow(QMainWindow):
             host.reset_layout()
 
     def reset_all_layouts(self):
+        self.dock_all_floating()
         for h in self._hosts():
             h.reset_layout()
         self.restoreState(self._default_state)
@@ -365,6 +379,7 @@ class MainWindow(QMainWindow):
             pos.addAction(txt, lambda a=area: self.move_dock(self.dock_events, a))
         pos.addAction("Floating window", lambda: (self.dock_events.show(), self.dock_events.setFloating(True)))
         m.addSeparator()
+        act(m, "Dock all floating panels", self.dock_all_floating, "Ctrl+Shift+D", "dock")
         self.lock_act = act(m, "Lock layout", lambda: self.set_layout_locked(self.lock_act.isChecked()), None, "lock")
         self.lock_act.setCheckable(True)
         act(m, "Reset layout of this tab", self.reset_tab_layout, None, "panels")

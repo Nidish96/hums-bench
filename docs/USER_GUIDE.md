@@ -14,7 +14,13 @@ groups, channel table and live preview on the Channels tab, and the *Events / al
   * an edge of the tab, to place it there
   * the middle of another panel, to stack both as tabs
   * outside the window, to float it as a separate window (handy on a second monitor)
-* **Float / dock:** use the ⧉ button, or double-click the header.
+* **Float / dock:** use the ⧉ button, or double-click the header. A floated panel becomes a
+  normal window with your system's title bar: move, resize or maximise it like any other
+  window, or put it on a second monitor. To **put it back**, click the highlighted ⧉ button in
+  its header or double-click the header. *View ▸ Dock all floating panels* (Ctrl+Shift+D) brings
+  every floating panel back at once, which also works when a window ended up somewhere you can't
+  reach. A floating panel that lands off-screen is moved back over the main window
+  automatically.
 * **Hide:** use the × button. Bring a panel back from the tab's **Panels** menu, which also has
   *Reset layout*.
 * **Resize:** drag the gap between panels.
