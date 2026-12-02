@@ -32,7 +32,8 @@ from hums.ui.dialogs.analysis import IndicatorDialog, ModelDialog, SubcomponentD
 from hums.ui.dialogs.hardware import ChannelDialog, HardwareDialog, SettingsDialog
 from hums.ui.dialogs.machinery import BaselineDialog, KinematicsDialog, SuggestDialog
 from hums.ui.overview_tab import OverviewTab
-from hums.ui.panels import ChannelsPanel, EventsPanel, PlaybackBar, SimulatorPanel
+from hums.ui.channels_tab import BatchAddDialog, ChannelSetupTab
+from hums.ui.panels import EventsPanel, PlaybackBar, SimulatorPanel
 from hums.ui.subcomponent_tab import SubcomponentTab
 from hums.ui.widgets.common import LogoWidget, StatusPill
 
@@ -67,6 +68,8 @@ class MainWindow(QMainWindow):
         self._last_results: Dict[str, SubResult] = {}
         self._plugin_errors = []
         self._eval_ms = 0.0
+        self._session_t0: Optional[float] = None
+        self._recorded_files = []
 
         # analysis engine thread
         self.engine_thread = QThread(self)
@@ -124,11 +127,13 @@ class MainWindow(QMainWindow):
         self.overview.marker_moved.connect(self._marker_moved)
         self.overview.image_changed.connect(self._set_image)
         self.overview.add_sub_requested.connect(self.add_subcomponent)
-        self.tabs.addTab(self.overview, theme.icon("layers", theme.TEXT, 14), "Overview")
+        self.tabs.addTab(self.overview, theme.icon("layers", None, 14), "Overview")
 
         # docks
-        self.channels_panel = ChannelsPanel(self.project, self.hub)
+        self.channels_panel = ChannelSetupTab(self.project, self.hub)
         self.channels_panel.add_requested.connect(self.add_channel)
+        self.channels_panel.batch_requested.connect(self.add_channels_batch)
+        self.channels_panel.enabled_toggled.connect(self._channel_enabled)
         self.channels_panel.edit_requested.connect(self.edit_channel)
         self.channels_panel.delete_requested.connect(self.delete_channel)
         self.channels_panel.duplicate_requested.connect(self.duplicate_channel)
@@ -138,10 +143,8 @@ class MainWindow(QMainWindow):
         self.events_panel.unacked_changed.connect(self._unacked)
         self.sim_panel = SimulatorPanel()
         self.sim_panel.rpm.valueChanged.connect(self._sim_rpm_changed)
-        self.dock_channels = self._dock("Channels", self.channels_panel, Qt.BottomDockWidgetArea)
+        self.tabs.addTab(self.channels_panel, theme.icon("wave", None, 14), "Channels")
         self.dock_events = self._dock("Events / alarms", self.events_panel, Qt.BottomDockWidgetArea)
-        self.tabifyDockWidget(self.dock_channels, self.dock_events)
-        self.dock_events.raise_()
         self.dock_sim = self._dock("Simulator – fault injection", self.sim_panel, Qt.RightDockWidgetArea)
         self.dock_sim.setMinimumWidth(300)
         self.resizeDocks([self.dock_events], [190], Qt.Vertical)
@@ -175,7 +178,7 @@ class MainWindow(QMainWindow):
         lay.addWidget(LogoWidget(height=48))
         sep = QFrame()
         sep.setFixedWidth(1)
-        sep.setStyleSheet(f"background:{theme.BORDER};")
+        sep.setObjectName("VSep")
         lay.addWidget(sep)
         col = QVBoxLayout()
         col.setSpacing(0)
@@ -221,13 +224,24 @@ class MainWindow(QMainWindow):
         self.btn_rec.toggled.connect(self.toggle_record)
         lay.addWidget(self.btn_rec)
         lay.addSpacing(8)
+        rep = QPushButton(theme.icon("report"), "Report")
+        rep.setToolTip("Generate a summary report of the test (PDF / HTML) – Ctrl+Shift+R")
+        rep.clicked.connect(self.generate_report)
+        lay.addWidget(rep)
+        lay.addSpacing(8)
         self.asset_pill = StatusPill()
-        self.asset_pill.setMinimumWidth(120)
+        self.asset_pill.setMinimumWidth(150)
         self.asset_pill.setToolTip("Overall asset status")
         lay.addWidget(self.asset_pill)
         self.clock = QLabel()
-        self.clock.setStyleSheet(f"color:{theme.MUTED}; font-family: monospace; background: transparent;")
+        self.clock.setObjectName("Clock")
         lay.addWidget(self.clock)
+        self.theme_btn = QToolButton()
+        self.theme_btn.setToolTip("Switch light / dark mode")
+        self.theme_btn.setIconSize(QSize(18, 18))
+        self.theme_btn.clicked.connect(lambda: self.set_theme("light" if theme.MODE == "dark" else "dark"))
+        self._theme_btn_icon()
+        lay.addWidget(self.theme_btn)
         return h
 
     def _build_menus(self):
@@ -253,6 +267,7 @@ class MainWindow(QMainWindow):
         act(m, "Save project as…", self.save_project_as, "Ctrl+Shift+S")
         m.addSeparator()
         act(m, "Open log (offline)…", self.open_log_dialog, "Ctrl+L", "download")
+        act(m, "Generate test report…", self.generate_report, "Ctrl+Shift+R", "report")
         m.addSeparator()
         act(m, "Quit", self.close, "Ctrl+Q")
 
@@ -268,9 +283,11 @@ class MainWindow(QMainWindow):
         act(m, "Record on / off", lambda: self.btn_rec.toggle(), "F6", "record")
 
         m = mb.addMenu("&View")
-        for d in (self.dock_channels, self.dock_events, self.dock_sim):
+        for d in (self.dock_events, self.dock_sim):
             m.addAction(d.toggleViewAction())
         m.addSeparator()
+        act(m, "Toggle light / dark mode", lambda: self.set_theme("light" if theme.MODE == "dark" else "dark"),
+            "Ctrl+Shift+L", "sun")
         act(m, "Reset layout", lambda: self.restoreState(self._default_state))
         act(m, "Full screen", lambda: self.showNormal() if self.isFullScreen() else self.showFullScreen(), "F11")
 
@@ -695,6 +712,53 @@ class MainWindow(QMainWindow):
         self.changed()
         self.statusBar().showMessage(f"Thresholds set for {n} indicator(s) of {s.name}", 6000)
 
+    # ====================================================================== theme / report
+    def _theme_btn_icon(self):
+        dark = theme.MODE == "dark"
+        self.theme_btn.setIcon(theme.icon("sun" if dark else "moon"))
+        self.theme_btn.setToolTip("Switch to light mode" if dark else "Switch to dark mode")
+
+    def set_theme(self, mode: str):
+        if mode == theme.MODE:
+            return
+        old = dict(theme.PALETTES[theme.MODE])
+        theme.set_mode(mode)
+        theme.apply(QApplication.instance())
+        theme.refresh_icons(self, old)
+        theme.restyle_plots(self)
+        self.overview.restyle()
+        self.channels_panel.rebuild()
+        self._rebuild_tabs()
+        self._theme_btn_icon()
+        if self.backend is not None:
+            self.btn_run.setIcon(theme.icon("stop", theme.DANGER_TEXT))
+        if self._last_results:
+            self._display(self._last_results)
+        self.settings.setValue("theme", mode)
+
+    def report_source_text(self) -> str:
+        if self.mode == "offline" and self.log:
+            return f"Log file {self.log.path.name}" + (" (whole-file analysis)" if self._batch_trends else " (playback)")
+        src = {"simulated": "Simulator", "nidaqmx": "NI-DAQmx"}.get(self.project.hardware.backend, "?")
+        rec = f"; recorded to {', '.join(self._recorded_files[-3:])}" if self._recorded_files else ""
+        return f"{src} live acquisition{rec}"
+
+    def generate_report(self):
+        from hums.ui.report_dialog import ReportDialog
+        tr = self.trends.time_range()
+        if tr is None:
+            QMessageBox.information(self, "Report", "There is no test data yet. Run acquisition (online) or open a "
+                                    "log and analyse it (offline) first.")
+            return
+        t0 = max(self._session_t0 or tr[0], tr[0]) if self.mode == "online" else tr[0]
+        d = self.project_path.parent if self.project_path else ROOT
+        rep_dir = d / "reports"
+        offline = self.mode == "offline" and self.log is not None
+        dlg = ReportDialog(self, t0, tr[1], rep_dir, analyse_cb=self.analyse_log if offline else None,
+                           offline_unanalysed=offline and not self._batch_trends)
+        if dlg.exec() == QDialog.Accepted and dlg.outputs:
+            self.statusBar().showMessage("Report written: " + ", ".join(str(o) for o in dlg.outputs), 10000)
+
     def _sim_rpm_changed(self, v):
         self.project.hardware.sim_rpm = v
         self.dirty = True
@@ -797,6 +861,38 @@ class MainWindow(QMainWindow):
         if was_running:
             self.start_acquisition()
 
+    def add_channels_batch(self):
+        from hums.core.config import ChannelConfig
+        from hums.core.recommend import apply_preset, module_prefix, next_physical, preferred_group
+        p = self.project
+        if not p.hardware.groups:
+            QMessageBox.information(self, "Channels", "Create a task group first (Hardware & task groups).")
+            self.edit_hardware()
+            if not p.hardware.groups:
+                return
+        d = BatchAddDialog(p, self)
+        if d.exec() != QDialog.Accepted:
+            return
+        preset, prefix = d.preset.currentText(), d.prefix.text().strip() or "CH"
+        existing = [c.physical_channel for c in p.channels]
+        k = 1
+        for _ in range(d.count.value()):
+            while p.channel(f"{prefix}_{k}"):
+                k += 1
+            ch = ChannelConfig(name=f"{prefix}_{k}")
+            apply_preset(ch, preset)
+            ch.group_id = d.group.currentData() or preferred_group(p, preset)
+            ch.physical_channel = next_physical(existing, [], module_prefix(p, ch.group_id))
+            existing.append(ch.physical_channel)
+            p.channels.append(ch)
+        self._hardware_changed()
+
+    def _channel_enabled(self, cid, on):
+        ch = next((c for c in self.project.channels if c.id == cid), None)
+        if ch is not None and ch.enabled != on:
+            ch.enabled = on
+            QTimer.singleShot(0, self._hardware_changed)   # not inside the table's own signal
+
     def add_channel(self):
         if not self.project.hardware.groups:
             QMessageBox.information(self, "Channels", "Create a task group first (Hardware…).")
@@ -894,11 +990,12 @@ class MainWindow(QMainWindow):
         cls = BACKENDS[self.project.hardware.backend]
         self.backend = cls(self.project.clone(), self.hub, on_error=self.sig_acq_error.emit)
         self.sig_reset.emit()
+        self._session_t0 = time.time()
         self.backend.start()
         self.btn_run.setText("Stop")
-        self.btn_run.setIcon(theme.icon("stop", "#ffffff"))
+        self.btn_run.setIcon(theme.icon("stop", theme.DANGER_TEXT))
         self.btn_run.setObjectName("Danger")
-        self.btn_run.setStyle(self.btn_run.style())
+        self.btn_run.style().unpolish(self.btn_run); self.btn_run.style().polish(self.btn_run)
         self.overview.set_source(self._source_text() + " ● live", theme.sev_color(Severity.NORMAL))
 
     def stop_acquisition(self):
@@ -910,7 +1007,7 @@ class MainWindow(QMainWindow):
         self.btn_run.setText("Start" if self.mode == "online" else "Play")
         self.btn_run.setIcon(theme.icon("play", "#ffffff"))
         self.btn_run.setObjectName("Primary")
-        self.btn_run.setStyle(self.btn_run.style())
+        self.btn_run.style().unpolish(self.btn_run); self.btn_run.style().polish(self.btn_run)
         if hasattr(self, "overview"):
             self.overview.set_source(self._source_text())
 
@@ -938,6 +1035,8 @@ class MainWindow(QMainWindow):
                 self.btn_rec.setChecked(False)
                 return
             self.statusBar().showMessage(f"Recording to {path}", 5000)
+            if path:
+                self._recorded_files.append(Path(path).name)
         else:
             if self.logger:
                 self.logger.stop()
@@ -1007,6 +1106,7 @@ class MainWindow(QMainWindow):
         self._prev_sev.clear()
         buf = max([g.buffer_s for g in self.project.hardware.groups] + [20.0])
         self.player.open(log, buffer_s=buf)
+        self._session_t0 = log.t_start
         self.sig_reset.emit()
         self.playback.set_file(f"{Path(path).name}  ·  {log.duration:.1f} s  ·  {len(log.channels())} ch")
         self.overview.set_source(self._source_text())

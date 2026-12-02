@@ -287,3 +287,39 @@ def test_next_physical_channel():
     assert next_physical(["cDAQ1Mod1/ai0", "cDAQ1Mod1/ai1"], []) == "cDAQ1Mod1/ai2"
     assert next_physical([], [], "cDAQ1Mod3/ai") == "cDAQ1Mod3/ai0"
     assert next_physical(["Dev1/ai0"], ["Dev1/ai0", "Dev1/ai1"], "Dev1/ai") == "Dev1/ai1"
+
+
+# ----------------------------------------------------------------------------- report
+def test_report_summary_statistics_and_html():
+    from hums.core.report import build_html, summarize
+    from hums.core.trends import TrendStore
+    p = demo_project()
+    sub = p.subcomponents[0]
+    ic = sub.indicators[0]                    # Brg1 velocity, warn 5.5 / alarm 9.0
+    tr = TrendStore()
+    t0 = 1.7e9
+    for k in range(100):                      # 50 s normal (3), 30 s warning (6), 20 s alarm (10)
+        v = 3.0 if k < 50 else (6.0 if k < 80 else 10.0)
+        tr.add(sub.id, ic.id, t0 + k, v)
+    oh = next(i for s in p.subcomponents for i in s.indicators if i.type_id == "operating_hours")
+    lube = next(s for s in p.subcomponents if any(i.id == oh.id for i in s.indicators))
+    for k in range(100):
+        tr.add(lube.id, oh.id, t0 + k, 10.0 + k / 3600)
+    events = [dict(t=t0 + 50, sub_id=sub.id, sub=sub.name, source=ic.label, severity=Severity.WARNING, value=6.0,
+                   unit="mm/s", message=""),
+              dict(t=t0 + 80, sub_id=sub.id, sub=sub.name, source=ic.label, severity=Severity.ALARM, value=10.0,
+                   unit="mm/s", message=""),
+              dict(t=t0 - 100, sub_id=sub.id, sub=sub.name, source=ic.label, severity=Severity.ALARM, value=1,
+                   unit="", message="outside window")]
+    d = summarize(p, tr, events, t0, t0 + 99, meta={"Test ID": "T-1", "_notes": "note"})
+    st = next(q for q in d.subs[0].series if q.key == ic.id)
+    assert st.vmax == 10 and st.vmin == 3 and st.last == 10
+    assert st.frac_warn == pytest.approx(0.30, abs=0.02) and st.frac_alarm == pytest.approx(0.20, abs=0.02)
+    assert st.worst == Severity.ALARM and st.first_exceed_t == t0 + 50
+    assert d.n_alarm_events == 1 and d.n_warn_events == 1            # event outside the window excluded
+    assert d.worst == Severity.ALARM
+    usage = next(q for s in d.subs for q in s.series if q.key == oh.id)
+    assert usage.usage and usage.last - usage.first == pytest.approx(99 / 3600)
+    html_doc = build_html(d, images={"trend:x:y": b"\x89PNG"}, embed=True)
+    assert "T-1" in html_doc and "Brg1 velocity" in html_doc and "Usage during the test" in html_doc
+    assert "note" in html_doc and "outside window" not in html_doc

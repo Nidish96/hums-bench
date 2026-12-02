@@ -151,6 +151,7 @@ def demo_project() -> ProjectState:
         description="Single-stage reduction gearbox: turbine 29T pinion → 88T wheel → generator.",
         channels=["GBX_ACC", "SHAFT_SPEED"], speed_channel="SHAFT_SPEED",
         gears=[GearStageConfig(name="Stage 1", z_in=29, z_out=88, shaft_ratio=1.0)],
+        image="builtin:gearbox_stub.svg", sensor_pos={"GBX_ACC": [0.27, 0.24], "SHAFT_SPEED": [0.06, 0.47]},
         plot=PlotConfig(channels=["GBX_ACC"], time_span_s=0.05, spectrum_max_hz=5000),
         indicators=[
             IndicatorConfig(type_id="velocity_rms", label="GBX velocity", channels=["GBX_ACC"], warn=4.5, alarm=7.1),
@@ -231,6 +232,9 @@ def gearbox_rig_project() -> ProjectState:
         description="Single-stage spur gearbox, 23T pinion on the input shaft, 67T wheel.",
         channels=["GBX_IN_ACC", "GBX_OUT_ACC", "GBX_OIL_T", "TACHO"], speed_channel="TACHO",
         gears=[GearStageConfig(name="Stage 1", z_in=23, z_out=67)],
+        image="builtin:gearbox_stub.svg",
+        sensor_pos={"GBX_IN_ACC": [0.25, 0.27], "GBX_OUT_ACC": [0.75, 0.62], "GBX_OIL_T": [0.62, 0.86],
+                    "TACHO": [0.06, 0.47]},
         bearings=[BearingConfig(name="Input DE", designation="6205-2RS", n_balls=9, ball_d=7.94, pitch_d=39.04,
                                 location="GBX_IN"),
                   BearingConfig(name="Output DE", designation="6203-2RS", n_balls=8, ball_d=6.75, pitch_d=28.50,

@@ -23,6 +23,8 @@ def main(argv=None):
     app = QApplication([sys.argv[0]] + qt_args)
     app.setApplicationName(hums.APP_NAME)
     app.setOrganizationName(hums.ORG_NAME)
+    from PySide6.QtCore import QSettings
+    theme.set_mode(str(QSettings(hums.ORG_NAME, hums.APP_NAME).value("theme", "dark")))
     theme.apply(app)
     app.setWindowIcon(theme.icon("activity", theme.ACCENT, 64))
     w = MainWindow(args.project)

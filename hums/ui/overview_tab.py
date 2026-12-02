@@ -61,7 +61,8 @@ class SummaryCard(AccentCard):
         r = 0
         for ic in shown[: self.MAX_ROWS]:
             lab = QLabel(ic.label)
-            lab.setStyleSheet(f"color:{theme.MUTED}; font-size:9pt;")
+            lab.setProperty("muted", True)
+            lab.setStyleSheet("font-size:9pt;")
             val = QLabel("—")
             val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
             val.setStyleSheet("font-weight:600;")
@@ -74,7 +75,8 @@ class SummaryCard(AccentCard):
             r += 1
         for mc in [m for m in sub.models if m.show_on_overview and m.enabled][:2]:
             lab = QLabel("◆ " + mc.label)
-            lab.setStyleSheet(f"color:{theme.ACCENT_2}; font-size:9pt;")
+            lab.setObjectName("Accent")
+            lab.setStyleSheet("font-size:9pt;")
             val = QLabel("—")
             val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
             val.setStyleSheet("font-weight:600;")
@@ -188,7 +190,7 @@ class OverviewTab(QWidget):
         self.view.marker_moved_signal.connect(self.marker_moved)
         pl.addWidget(self.view, 1)
         self.edit_hint = QLabel("Layout mode: drag markers to position them, then click “Arrange markers” again.")
-        self.edit_hint.setStyleSheet(f"color:{theme.ACCENT_2};")
+        self.edit_hint.setObjectName("Accent")
         self.edit_hint.hide()
         pl.addWidget(self.edit_hint)
         split.addWidget(panel)
@@ -280,6 +282,12 @@ class OverviewTab(QWidget):
         if results:
             t = next(iter(results.values())).t
             self.k_time.set(time.strftime("%H:%M:%S", time.localtime(t)))
+
+    def restyle(self):
+        for k in (self.k_health, self.k_alarms, self.k_warn, self.k_time, self.k_source):
+            k.restyle()
+        self.view.restyle()
+        self.rebuild()
 
     def set_source(self, text: str, color: str = None):
         self.k_source.set(text, color)

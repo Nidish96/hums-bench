@@ -36,6 +36,7 @@ class AcquisitionBackend:
     def start(self) -> None:
         self._stop.clear()
         t0 = time.time()
+        self._wall0 = time.perf_counter()     # clock shared by all task groups
         if isinstance(self, SimulatedBackend):
             SimulatedBackend.nominal_rpm = self.project.hardware.sim_rpm or SimulatedBackend.nominal_rpm
         for g in self.project.hardware.groups:
@@ -100,7 +101,10 @@ class SimulatedBackend(AcquisitionBackend):
         next_t = time.perf_counter()
         while not self._stop.is_set():
             t = (k + np.arange(n)) / fs
-            rpm = self.nominal_rpm * (1.0 + 0.01 * np.sin(2 * np.pi * t / 37.0))
+            # slow ±1 % speed variation from the clock shared by all groups, so speed and vibration
+            # channels always agree on the shaft speed even if one group lags under CPU load
+            tw = time.perf_counter() - self._wall0
+            rpm = np.full(n, self.nominal_rpm * (1.0 + 0.01 * np.sin(2 * np.pi * tw / 37.0)))
             cyc = cycles0 + np.cumsum(rpm / 60.0) / fs
             cycles0 = float(cyc[-1])
             # simulator emits engineering units directly (scale/offset are for real DAQ)
@@ -111,8 +115,9 @@ class SimulatedBackend(AcquisitionBackend):
             delay = next_t - time.perf_counter()
             if delay > 0:
                 self._stop.wait(delay)
-            elif delay < -1.0:      # fell behind (debugger etc.) – resync
-                next_t = time.perf_counter()
+            # when behind (CPU busy) keep generating without waiting until caught up – never drop
+            # the backlog: every task group must stay on the same simulated clock, as real
+            # hardware does, otherwise speed and vibration channels disagree about shaft speed
 
     def _signal(self, ch: ChannelConfig, t, rpm, cyc, rng):
         s = ch.sim or {}
