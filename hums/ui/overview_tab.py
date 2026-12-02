@@ -15,6 +15,7 @@ from hums.core.status import Severity
 from hums.core.trends import TrendStore
 from hums.ui import theme
 from hums.ui.widgets.asset_view import AssetView
+from hums.ui.widgets.panel_host import ElidedLabel
 from hums.ui.widgets.common import AccentCard, KPITile, Sparkline, StatusPill, fmt_value, hline
 
 
@@ -60,7 +61,7 @@ class SummaryCard(AccentCard):
         shown = [i for i in sub.indicators if i.show_on_overview and i.enabled]
         r = 0
         for ic in shown[: self.MAX_ROWS]:
-            lab = QLabel(ic.label)
+            lab = ElidedLabel(ic.label)
             lab.setProperty("muted", True)
             lab.setStyleSheet("font-size:9pt;")
             val = QLabel("—")
@@ -74,7 +75,7 @@ class SummaryCard(AccentCard):
             self.rows[ic.id] = (val, spark, ic)
             r += 1
         for mc in [m for m in sub.models if m.show_on_overview and m.enabled][:2]:
-            lab = QLabel("◆ " + mc.label)
+            lab = ElidedLabel("◆ " + mc.label)
             lab.setObjectName("Accent")
             lab.setStyleSheet("font-size:9pt;")
             val = QLabel("—")
@@ -162,9 +163,9 @@ class OverviewTab(QWidget):
             kpis.addWidget(k, 1)
         root.addLayout(kpis)
 
-        split = QSplitter(Qt.Horizontal)
-        split.setChildrenCollapsible(False)
-        root.addWidget(split, 1)
+        from hums.ui.widgets.panel_host import ElidedLabel, PanelHost, panel_from_frame
+        self.host = PanelHost()
+        root.addWidget(self.host, 1)
 
         # asset view panel
         panel = QFrame()
@@ -172,10 +173,9 @@ class OverviewTab(QWidget):
         pl = QVBoxLayout(panel)
         pl.setContentsMargins(10, 8, 10, 10)
         bar = QHBoxLayout()
-        self.asset_title = QLabel()
+        self.asset_title = ElidedLabel()
         self.asset_title.setObjectName("SectionTitle")
-        bar.addWidget(self.asset_title)
-        bar.addStretch(1)
+        bar.addWidget(self.asset_title, 1)
         self.edit_btn = QPushButton(theme.icon("move"), "Arrange markers")
         self.edit_btn.setCheckable(True)
         self.edit_btn.setToolTip("Drag the subcomponent markers onto the picture")
@@ -193,7 +193,6 @@ class OverviewTab(QWidget):
         self.edit_hint.setObjectName("Accent")
         self.edit_hint.hide()
         pl.addWidget(self.edit_hint)
-        split.addWidget(panel)
 
         # cards
         right = QFrame()
@@ -201,10 +200,9 @@ class OverviewTab(QWidget):
         rl = QVBoxLayout(right)
         rl.setContentsMargins(10, 8, 10, 10)
         hb = QHBoxLayout()
-        t = QLabel("Subcomponents at a glance")
+        t = ElidedLabel("Subcomponents at a glance")
         t.setObjectName("SectionTitle")
-        hb.addWidget(t)
-        hb.addStretch(1)
+        hb.addWidget(t, 1)
         add = QPushButton(theme.icon("plus"), "Add")
         add.clicked.connect(self.add_sub_requested)
         hb.addWidget(add)
@@ -217,8 +215,12 @@ class OverviewTab(QWidget):
         self.card_grid.setSpacing(10)
         scroll.setWidget(self.card_host)
         rl.addWidget(scroll, 1)
-        split.addWidget(right)
-        split.setSizes([1000, 480])
+        pa = panel_from_frame("asset", "Asset", panel, self.host)
+        pc = panel_from_frame("cards", "Subcomponents at a glance", right, self.host)
+        self.host.add(pa, Qt.LeftDockWidgetArea)
+        self.host.beside(pa, pc)
+        self.host.resizeDocks([pa, pc], [1000, 480], Qt.Horizontal)
+        self.host.finish()
         self._cols = 1
         self.rebuild()
 

@@ -98,7 +98,6 @@ def build_qss() -> str:
     return f"""
 * {{ outline: 0; }}
 QWidget {{ background: {BG}; color: {TEXT}; font-size: 10pt; }}
-QMainWindow::separator {{ background: {BORDER}; width: 1px; height: 1px; }}
 QToolTip {{ background: {SURFACE_3}; color: {TEXT}; border: 1px solid {BORDER}; padding: 6px; border-radius: 4px; }}
 
 QFrame#Header {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {HEADER_A}, stop:1 {HEADER_B});
@@ -122,6 +121,26 @@ QFrame#Card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius:
 QFrame#Card:hover {{ border-color: {BORDER_HI}; }}
 QFrame#Panel {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 8px; }}
 QFrame#Card QLabel, QFrame#Panel QLabel {{ background: transparent; }}
+
+/* dockable panels: title bar + body read as one rounded card */
+QMainWindow#PanelHost {{ background: {BG}; }}
+QMainWindow#PanelHost::separator {{ background: {BG}; width: 8px; height: 8px; }}
+QMainWindow#PanelHost::separator:hover, QMainWindow::separator:hover {{ background: {ACCENT}; }}
+QFrame#PanelTitle {{ background: {SURFACE}; border: 1px solid {BORDER}; border-bottom: none;
+                     border-top-left-radius: 8px; border-top-right-radius: 8px; }}
+QFrame#PanelBody {{ background: {SURFACE}; border: 1px solid {BORDER}; border-top: none;
+                    border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }}
+QFrame#PanelTitle QLabel, QFrame#PanelBody QLabel {{ background: transparent; }}
+QDockWidget[floating="true"] QFrame#PanelTitle {{ border-radius: 0; }}
+QToolButton#PanelBtn {{ border: none; padding: 2px; border-radius: 4px; }}
+QToolButton#PanelBtn:hover {{ background: {SURFACE_3}; }}
+
+/* "new subcomponent" button at the end of the tab bar */
+QWidget#TabCorner {{ background: transparent; }}
+QToolButton#TabAdd {{ background: {CHECKED}; color: {ACCENT_2}; border: 1px solid transparent; border-radius: 14px;
+                      padding: 3px 12px 3px 8px; font-weight: 600; }}
+QToolButton#TabAdd:hover {{ background: {ACCENT}; color: white; }}
+QToolButton#TabAdd:pressed {{ background: {ACCENT_2}; color: white; }}
 
 QPushButton {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 6px;
                padding: 6px 12px; color: {TEXT}; }}
@@ -204,6 +223,7 @@ QTableCornerButton::section {{ background: {SURFACE_2}; border: none; }}
 
 QDockWidget {{ titlebar-close-icon: none; color: {TEXT}; }}
 QDockWidget::title {{ background: {SURFACE}; padding: 7px 10px; border-bottom: 1px solid {BORDER}; font-weight: 600; }}
+QMainWindow::separator {{ background: {BG}; width: 6px; height: 6px; }}
 
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
 QScrollBar::handle:vertical {{ background: {SCROLL}; min-height: 30px; border-radius: 5px; }}
@@ -337,6 +357,30 @@ def no_si_prefix(item) -> None:
         a.updateAutoSIPrefix() if hasattr(a, "updateAutoSIPrefix") else None
 
 
+class TimeAxis(pg.DateAxisItem):
+    """Date/time axis with consistent clock labels (no "59.000 / 01.000" second-fraction ticks):
+    HH:MM:SS for spans below a day, "dd Mon HH:MM" above; sub-second only when zoomed that far."""
+
+    def tickStrings(self, values, scale, spacing):
+        import time as _t
+        out = []
+        for v in values:
+            try:
+                lt = _t.localtime(v)
+            except (OverflowError, OSError, ValueError):
+                out.append("")
+                continue
+            if spacing >= 86400:
+                out.append(_t.strftime("%d %b", lt))
+            elif spacing >= 3600:
+                out.append(_t.strftime("%d %b %H:%M", lt))
+            elif spacing >= 1:
+                out.append(_t.strftime("%H:%M:%S", lt))
+            else:
+                out.append(_t.strftime("%H:%M:%S", lt) + f".{int(round((v % 1) * 10)) % 10}")
+        return out
+
+
 def set_axis_label(item, axis: str, text: str) -> None:
     item.setLabel(axis, text, color=MUTED)
     no_si_prefix(item)
@@ -371,6 +415,11 @@ _ICONS = {
     "download": '<path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/>',
     "skip_back": '<polygon points="19 5 9 12 19 19" fill="C" stroke="none"/><line x1="5" y1="5" x2="5" y2="19"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+    "grip": '<circle cx="9" cy="6" r="1.3" fill="C"/><circle cx="15" cy="6" r="1.3" fill="C"/><circle cx="9" cy="12" r="1.3" fill="C"/><circle cx="15" cy="12" r="1.3" fill="C"/><circle cx="9" cy="18" r="1.3" fill="C"/><circle cx="15" cy="18" r="1.3" fill="C"/>',
+    "float": '<rect x="4" y="8" width="12" height="12" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v9"/>',
+    "close": '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
+    "panels": '<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/>',
+    "lock": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     "moon": '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     "report": '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h7M9 17h7M9 9h2"/>',

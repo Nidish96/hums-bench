@@ -184,6 +184,7 @@ class SubcomponentConfig:
     gears: List[GearStageConfig] = field(default_factory=list)
     image: str = ""                    # optional picture of this subcomponent
     sensor_pos: Dict[str, List[float]] = field(default_factory=dict)  # channel -> normalised marker pos
+    layout: str = ""                   # saved arrangement of the tab's panels (Qt state, base64)
 
 
 @dataclass

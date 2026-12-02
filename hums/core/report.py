@@ -174,9 +174,15 @@ def _f(v, digits=4):
         return f"{v:,.0f}"
     if a >= 100:
         return f"{v:.1f}"
+    if a >= 10:
+        return f"{v:.1f}"
     if a >= 1:
-        return f"{v:.3g}" if a < 10 else f"{v:.2f}"
-    return f"{v:.{digits - 1}g}"
+        return f"{v:.2f}"
+    if a == 0:
+        return "0"
+    if a >= 1e-4:
+        return f"{v:.3g}"         # e.g. 0.00354 – plain digits (scientific notation wraps in PDF tables)
+    return f"{v:.1e}"
 
 
 def _ts(t, date=True):
@@ -286,22 +292,26 @@ table.t td { padding: 3px 4px; border-bottom: 1px solid #e7ebf1; font-size: 9pt;
             H.append(f"<p>{_img(src(f'sub:{s.id}'), 480)}</p>")
         rows = [q for q in s.series if q.kind == "indicator" and not q.usage and (inc["all_indicators"] or q.show_on_overview)]
         if rows:
-            H.append("<table class='t'><tr><th width='29%'>Indicator</th>"
-                     "<th class='num' width='9%'>Min</th><th class='num' width='9%'>Mean</th>"
-                     "<th class='num' width='9%'>Max</th><th class='num' width='12%'>End</th>"
-                     "<th class='num' width='12%'>Limits</th><th class='num' width='7%'>≥ warn</th>"
-                     "<th width='13%'>Worst</th></tr>")
+            H.append("<table class='t'><tr><th width='33%'>Indicator</th><th class='num' width='20%'>Range</th>"
+                     "<th class='num' width='13%'>End</th><th class='num' width='13%'>Warn / alarm</th>"
+                     "<th class='num' width='9%'>Time over warn</th><th width='12%'>Worst</th></tr>")
             for q in rows:
-                th = "baseline" if (q.warn is None and q.alarm is None and q.direction != "none") else (
-                    "–" if q.direction == "none" else f"{_f(q.warn)} / {_f(q.alarm)} {'▲' if q.direction == 'high' else '▼'}")
+                if q.warn is None and q.alarm is None and q.direction != "none":
+                    th = "baseline"
+                elif q.direction == "none":
+                    th = "–"
+                else:
+                    th = f"{_f(q.warn)} / {_f(q.alarm)}"
                 tw = f"{100 * (q.frac_warn + q.frac_alarm):.0f}%" if q.n else "–"
                 chans = ", ".join(q.channels[:3]) + (" …" if len(q.channels) > 3 else "")
-                H.append(f"<tr><td><b>{e(q.label)}</b><br><span class='muted' style='font-size:7.5pt'>"
-                         f"{e(chans)} · {e(q.type_name)}</span></td>"
-                         f"<td class='num' nowrap>{_f(q.vmin)}</td><td class='num' nowrap>{_f(q.mean)}</td>"
-                         f"<td class='num' nowrap>{_f(q.vmax)}</td>"
-                         f"<td class='num' nowrap><b>{_f(q.last)}</b> {e(q.unit)}</td><td class='num' nowrap>{th}</td>"
-                         f"<td class='num' nowrap>{tw}</td><td nowrap>{_chip(q.worst) if q.n else '<span class=muted>no data</span>'}</td></tr>")
+                unit = f" [{e(q.unit)}]" if q.unit else ""
+                low = " · lower is worse" if q.direction == "low" else ""
+                rng = f"{_f(q.vmin)} – {_f(q.vmax)}" if q.n else "–"
+                H.append(f"<tr><td><b>{e(q.label)}</b>{unit}<br><span class='muted' style='font-size:7.5pt'>"
+                         f"{e(chans)} · {e(q.type_name)}{low}</span></td>"
+                         f"<td class='num'>{rng}</td><td class='num'><b>{_f(q.last)}</b></td>"
+                         f"<td class='num'>{th}</td><td class='num'>{tw}</td>"
+                         f"<td>{_chip(q.worst) if q.n else '<span class=muted>no data</span>'}</td></tr>")
             H.append("</table>")
         models = [q for q in s.series if q.kind == "model"]
         if models:
