@@ -245,6 +245,10 @@ class LogFile:
                 out[sub] = {k: ds[:] for k, ds in g.items()}
         return out
 
+    def reopen(self) -> "LogFile":
+        """A second, independent handle (h5py handles must not be shared between threads)."""
+        return LogFile(self.path)
+
     def close(self):
         try:
             self.f.close()

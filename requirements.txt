@@ -3,6 +3,7 @@ pyqtgraph>=0.13
 numpy>=1.24
 scipy>=1.10
 h5py>=3.8
+npTDMS>=1.7         # reads NI TDMS test-data files
 nidaqmx>=0.9        # needs the NI-DAQmx driver for real hardware; not required for the simulator
 # optional, for your own models:
 # torch

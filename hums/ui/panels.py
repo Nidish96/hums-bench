@@ -232,7 +232,7 @@ class PlaybackBar(QFrame):
         self.setObjectName("Header")
         lay = QHBoxLayout(self)
         lay.setContentsMargins(14, 6, 14, 6)
-        b = _btn("folder", "Open log…", "Open an HDF5 log recorded by HUMS Bench")
+        b = _btn("folder", "Open log…", "Open an HDF5 log recorded by HUMS Bench, or a test-data file (TDMS, CSV, MAT, NPZ, WAV)")
         b.clicked.connect(self.open_requested)
         lay.addWidget(b)
         self.file = QLabel("No log loaded")

@@ -25,6 +25,7 @@ from hums.core.defaults import demo_project
 from hums.core.engine import EngineWorker, SubResult, batch_process
 from hums.core.logger import DataLogger, LogFile
 from hums.core.playback import Player
+from hums.core import testdata
 from hums.core.status import Severity
 from hums.core.trends import TrendStore
 from hums.ui import theme
@@ -35,6 +36,7 @@ from hums.ui.overview_tab import OverviewTab
 from hums.ui.channels_tab import BatchAddDialog, ChannelSetupTab
 from hums.ui.panels import EventsPanel, PlaybackBar, SimulatorPanel
 from hums.ui.subcomponent_tab import SubcomponentTab
+from hums.ui.test_data_tab import TestDataTab
 from hums.ui.widgets.common import LogoWidget, StatusPill
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -148,6 +150,11 @@ class MainWindow(QMainWindow):
         self.sim_panel = SimulatorPanel()
         self.sim_panel.rpm.valueChanged.connect(self._sim_rpm_changed)
         self.tabs.addTab(self.channels_panel, theme.icon("wave", None, 14), "Channels")
+        self.test_tab = TestDataTab(self.project, self.hub)
+        self.test_tab.replay_requested.connect(self.replay_test_data)
+        self.test_tab.analyse_requested.connect(lambda td: self.replay_test_data(td) and self.analyse_log())
+        self.test_tab.status.connect(lambda m: self.statusBar().showMessage(m, 8000))
+        self.tabs.addTab(self.test_tab, theme.icon("upload", None, 14), "Test data")
         self.dock_events = self._dock("Events / alarms", self.events_panel, Qt.BottomDockWidgetArea)
         self.dock_sim = self._dock("Simulator – fault injection", self.sim_panel, Qt.RightDockWidgetArea)
         self.dock_sim.setMinimumWidth(300)
@@ -271,6 +278,7 @@ class MainWindow(QMainWindow):
         act(m, "Save project as…", self.save_project_as, "Ctrl+Shift+S")
         m.addSeparator()
         act(m, "Open log (offline)…", self.open_log_dialog, "Ctrl+L", "download")
+        act(m, "Import test data (TDMS / CSV / MAT…)…", self.import_test_data, "Ctrl+I", "upload")
         act(m, "Generate test report…", self.generate_report, "Ctrl+Shift+R", "report")
         m.addSeparator()
         act(m, "Quit", self.close, "Ctrl+Q")
@@ -322,6 +330,7 @@ class MainWindow(QMainWindow):
         self._last_results = {}
         self.overview.rebuild()
         self.channels_panel.rebuild()
+        self.test_tab.set_project(project)
         self._rebuild_tabs()
         self._configure_hub_online()
         self.sig_rebuild.emit(project.clone())
@@ -732,6 +741,7 @@ class MainWindow(QMainWindow):
         theme.restyle_plots(self)
         self.overview.restyle()
         self.channels_panel.rebuild()
+        self.test_tab.restyle()
         self._rebuild_tabs()
         self._theme_btn_icon()
         if self.backend is not None:
@@ -742,7 +752,8 @@ class MainWindow(QMainWindow):
 
     def report_source_text(self) -> str:
         if self.mode == "offline" and self.log:
-            return f"Log file {self.log.path.name}" + (" (whole-file analysis)" if self._batch_trends else " (playback)")
+            kind = "Imported test data" if isinstance(self.log, testdata.ImportedLog) else "Log file"
+            return f"{kind} {self.log.path.name}" + (" (whole-file analysis)" if self._batch_trends else " (playback)")
         src = {"simulated": "Simulator", "nidaqmx": "NI-DAQmx"}.get(self.project.hardware.backend, "?")
         rec = f"; recorded to {', '.join(self._recorded_files[-3:])}" if self._recorded_files else ""
         return f"{src} live acquisition{rec}"
@@ -1006,6 +1017,8 @@ class MainWindow(QMainWindow):
 
     def _source_text(self):
         if self.mode == "offline":
+            if isinstance(self.log, testdata.ImportedLog):
+                return f"Test data · {self.log.path.name}"
             return f"Log · {self.log.path.name}" if self.log else "Offline"
         return {"simulated": "Simulator", "nidaqmx": "NI-DAQmx"}.get(self.project.hardware.backend, "?")
 
@@ -1110,11 +1123,49 @@ class MainWindow(QMainWindow):
 
     def open_log_dialog(self):
         d = self._plugin_base() / self.project.logging.directory
-        f, _ = QFileDialog.getOpenFileName(self, "Open log", str(d), "HUMS logs (*.h5 *.hdf5);;All files (*)")
+        f, _ = QFileDialog.getOpenFileName(
+            self, "Open log or test data", str(d),
+            "HUMS logs and test data (*.h5 *.hdf5 *.tdms *.csv *.txt *.tsv *.dat *.mat *.npz *.wav);;"
+            "HUMS logs (*.h5 *.hdf5);;" + testdata.FILE_FILTER)
         if f:
             self.open_log(f)
 
+    def import_test_data(self):
+        """File ▸ Import test data: load into the Test data tab (time / frequency views)."""
+        self.tabs.setCurrentWidget(self.test_tab)
+        self.test_tab.load_dialog()
+
+    def replay_test_data(self, td) -> bool:
+        """Play imported test data through offline mode – same path as a recorded log."""
+        try:
+            speed = sorted({s.speed_channel for s in self.project.subcomponents if s.speed_channel})
+            log = testdata.ImportedLog(td, speed)
+        except Exception as exc:
+            QMessageBox.critical(self, "Replay test data", str(exc))
+            return False
+        if not log.groups:
+            QMessageBox.information(self, "Replay test data", "No channels selected for replay.")
+            return False
+        if self.mode != "offline":
+            self.set_mode("offline", prompt=False)
+        self._use_log(log)
+        needed = {ch for s in self.project.subcomponents for ch in s.channels}
+        missing = sorted(needed - set(log.channels()))
+        msg = f"Replaying {Path(td.path).name}: {len(log.channels())} channels"
+        if missing:
+            msg += f" · {len(missing)} project channel(s) not in the file: {', '.join(missing[:4])}" + ("…" if len(missing) > 4 else "")
+        self.statusBar().showMessage(msg, 12000)
+        self.player.play()
+        return True
+
     def open_log(self, path):
+        if Path(path).suffix.lower() not in (".h5", ".hdf5") or not self._is_hums_log(path):
+            # any other measurement file: import it, auto-map it to the project channels and replay
+            self.tabs.setCurrentWidget(self.test_tab)
+            td = self.test_tab.load(path)
+            if td is not None:
+                self.replay_test_data(td)
+            return
         if self.mode != "offline":
             self.set_mode("offline", prompt=False)
         try:
@@ -1135,7 +1186,21 @@ class MainWindow(QMainWindow):
                     self.set_project(emb, None)
                     self.mode = "online"     # set_project resets; switch back
                     self.set_mode("offline", prompt=False)
-        if self.log:
+        self._use_log(log)
+
+    @staticmethod
+    def _is_hums_log(path) -> bool:
+        try:
+            import h5py
+            with h5py.File(path, "r") as f:
+                return "groups" in f
+        except Exception:
+            return False
+
+    def _use_log(self, log):
+        """Make ``log`` (a LogFile or an ImportedLog) the offline data source."""
+        self.player.stop()
+        if self.log and self.log is not log:
             self.log.close()
         self.log = log
         self._batch_trends = False
@@ -1145,7 +1210,7 @@ class MainWindow(QMainWindow):
         self.player.open(log, buffer_s=buf)
         self._session_t0 = log.t_start
         self.sig_reset.emit()
-        self.playback.set_file(f"{Path(path).name}  ·  {log.duration:.1f} s  ·  {len(log.channels())} ch")
+        self.playback.set_file(f"{log.path.name}  ·  {log.duration:.1f} s  ·  {len(log.channels())} ch")
         self.overview.set_source(self._source_text())
 
     def _on_seek(self):
@@ -1174,10 +1239,11 @@ class MainWindow(QMainWindow):
 
             def run(s):
                 try:
-                    lf = LogFile(s.log.path)     # own h5 handle for thread safety
+                    lf = s.log.reopen()          # own h5 handle for thread safety
                     s.out = batch_process(s.project, lf, step, lambda f: s.progress.emit(int(f * 1000)),
                                           lambda: s.cancel)
-                    lf.close()
+                    if lf is not s.log:
+                        lf.close()
                 except Exception as exc:
                     s.err = exc
 
