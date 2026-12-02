@@ -152,20 +152,21 @@ class ChannelSetupTab(QWidget):
         head = QHBoxLayout()
         col = QVBoxLayout()
         col.setSpacing(2)
-        t = QLabel("Channels & acquisition")
+        from hums.ui.widgets.panel_host import ElidedLabel
+        t = ElidedLabel("Channels & acquisition")
         t.setStyleSheet("font-size: 17pt; font-weight: 600;")
-        self.summary = QLabel()
+        self.summary = ElidedLabel()
         self.summary.setProperty("muted", True)
         col.addWidget(t)
         col.addWidget(self.summary)
-        head.addLayout(col)
-        head.addStretch(1)
+        head.addLayout(col, 1)
         for icon, text, tip, sig, primary in (
                 ("plus", "Add sensors", "Add one or more sensors from a preset", self.batch_requested, True),
                 ("wave", "Add channel", "Add a single channel with full settings", self.add_requested, False),
                 ("cpu", "Hardware && task groups", "Backend, sample clocks, NI device discovery", self.hardware_requested, False)):
-            b = QPushButton(theme.icon(icon, "#ffffff" if primary else None), text)
-            b.setToolTip(tip)
+            from hums.ui.widgets.panel_host import RButton
+            b = RButton(theme.icon(icon, "#ffffff" if primary else None), text)
+            b.setToolTip(f"{text.replace('&&', '&')} – {tip}")
             if primary:
                 b.setObjectName("Primary")
             b.clicked.connect(sig)
@@ -299,6 +300,13 @@ class ChannelSetupTab(QWidget):
         self.rebuild()
 
     # ------------------------------------------------------------------ build
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        from hums.ui.widgets.panel_host import RButton
+        for b in self.findChildren(RButton):
+            if b.parent() is self or b.parentWidget() is self:
+                b.set_compact(self.width() < 1000)
+
     def rebuild(self):
         p = self.project
         rate = sum(g.sample_rate * len(p.channels_in_group(g.id)) for g in p.hardware.groups)

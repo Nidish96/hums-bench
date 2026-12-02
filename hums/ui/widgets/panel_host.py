@@ -83,6 +83,30 @@ class ElidedLabel(QLabel):
         p.drawText(r, int(self.alignment() | Qt.AlignVCenter), el)
 
 
+class ClipBox(QWidget):
+    """Holds a row of controls at their natural size; if there is not enough room the overflow is
+    clipped at the right edge instead of squashing the controls into each other."""
+
+    def __init__(self, inner: QWidget, parent=None):
+        super().__init__(parent)
+        self.inner = inner
+        self.setObjectName("ClipBox")
+        inner.setObjectName("ClipRow")
+        inner.setParent(self)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+
+    def sizeHint(self):
+        return self.inner.sizeHint()
+
+    def minimumSizeHint(self):
+        return QSize(24, self.inner.minimumSizeHint().height())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        w = max(self.width(), self.inner.minimumSizeHint().width())
+        self.inner.setGeometry(0, 0, w, self.height())
+
+
 class PanelTitle(QFrame):
     """Header used as the dock title bar: grip · title · (panel controls) · float · close.
     Dragging anywhere on the non-interactive part moves the panel."""
@@ -101,7 +125,11 @@ class PanelTitle(QFrame):
         self.grip.setCursor(Qt.OpenHandCursor)
         lay.addWidget(self.grip)
         if bar is not None:
-            lay.addLayout(bar, 1)
+            row = QWidget()
+            row.setAttribute(Qt.WA_TranslucentBackground, True)
+            bar.setContentsMargins(0, 0, 0, 0)
+            row.setLayout(bar)
+            lay.addWidget(ClipBox(row), 1)
         else:
             t = ElidedLabel(title)
             t.setObjectName("SectionTitle")
@@ -175,8 +203,17 @@ class Panel(QDockWidget):
         self.title_bar.setMinimumWidth(PANEL_MIN.width())
         self.setTitleBarWidget(self.title_bar)
         body.setObjectName("PanelBody")
-        body.setMinimumSize(PANEL_MIN)
-        self.setWidget(body)
+        # the body keeps its natural minimum size inside a scroll area: a small panel scrolls
+        # instead of squashing its contents (and the panel never forces the window wider)
+        from PySide6.QtWidgets import QScrollArea
+        sc = QScrollArea()
+        sc.setObjectName("PanelScroll")
+        sc.setWidgetResizable(True)
+        sc.setFrameShape(QFrame.NoFrame)
+        sc.setWidget(body)
+        sc.setMinimumSize(PANEL_MIN)
+        self.body = body
+        self.setWidget(sc)
         # no DockWidgetMovable: dragging is done by our own drag-and-drop (see PanelTitle)
         self.setFeatures(QDockWidget.DockWidgetFloatable | QDockWidget.DockWidgetClosable)
         # A floating dock with a custom title bar is a frameless window that Qt has to move itself –

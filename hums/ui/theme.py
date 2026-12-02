@@ -132,6 +132,8 @@ QFrame#PanelTitle {{ background: {SURFACE}; border: 1px solid {BORDER}; border-b
 QFrame#PanelBody {{ background: {SURFACE}; border: 1px solid {BORDER}; border-top: none;
                     border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }}
 QFrame#PanelTitle QLabel, QFrame#PanelBody QLabel {{ background: transparent; }}
+QScrollArea#PanelScroll, QScrollArea#PanelScroll > QWidget#qt_scrollarea_viewport {{ background: transparent; border: none; }}
+QWidget#ClipBox, QWidget#ClipRow {{ background: transparent; }}
 QDockWidget[floating="true"] QFrame#PanelTitle {{ border-radius: 0; }}
 QToolButton#PanelBtn {{ border: none; padding: 2px; border-radius: 4px; }}
 QToolButton#PanelBtn:hover {{ background: {SURFACE_3}; }}

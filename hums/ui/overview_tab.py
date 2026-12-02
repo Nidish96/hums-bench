@@ -152,15 +152,17 @@ class OverviewTab(QWidget):
         root.setSpacing(12)
 
         # KPI row
-        kpis = QHBoxLayout()
+        kpis = QGridLayout()
         kpis.setSpacing(12)
+        self.kpi_grid = kpis
+        self._kpi_cols = 0
         self.k_health = KPITile("Asset health", "activity")
         self.k_alarms = KPITile("Active alarms", "bell")
         self.k_warn = KPITile("Warnings", "bolt")
         self.k_time = KPITile("Data time", "clock")
         self.k_source = KPITile("Source", "cpu")
-        for k in (self.k_health, self.k_alarms, self.k_warn, self.k_time, self.k_source):
-            kpis.addWidget(k, 1)
+        self.kpis = [self.k_health, self.k_alarms, self.k_warn, self.k_time, self.k_source]
+        self._layout_kpis()
         root.addLayout(kpis)
 
         from hums.ui.widgets.panel_host import ElidedLabel, PanelHost, panel_from_frame
@@ -250,8 +252,23 @@ class OverviewTab(QWidget):
             self.card_grid.addWidget(card, i // cols, i % cols)
         self.card_grid.setRowStretch(len(self.cards) // cols + 1, 1)
 
+    def _layout_kpis(self):
+        # tiles re-flow into more rows on narrow windows instead of being squeezed
+        cols = max(1, min(5, self.width() // 230)) if self.width() > 0 else 5
+        cols = {4: 3}.get(cols, cols)          # 5 tiles: 5 / 3+2 / 2+2+1 – never a lone tile in a row of 4
+        if cols == self._kpi_cols:
+            return
+        self._kpi_cols = cols
+        while self.kpi_grid.count():
+            self.kpi_grid.takeAt(0)
+        for i, k in enumerate(self.kpis):
+            self.kpi_grid.addWidget(k, i // cols, i % cols)
+        for c in range(5):
+            self.kpi_grid.setColumnStretch(c, 1 if c < cols else 0)
+
     def resizeEvent(self, e):
         super().resizeEvent(e)
+        self._layout_kpis()
         self._layout_cards()
 
     def _edit_mode(self, on):

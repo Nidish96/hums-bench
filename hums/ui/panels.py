@@ -22,8 +22,10 @@ from hums.ui.widgets.common import fmt_value
 
 
 def _btn(icon, text, tip=""):
-    b = QPushButton(theme.icon(icon), text)
-    b.setToolTip(tip)
+    from hums.ui.widgets.panel_host import RButton
+    b = RButton(theme.icon(icon), text)
+    if tip:
+        b.setToolTip(tip)
     return b
 
 
@@ -51,10 +53,11 @@ class EventsPanel(QWidget):
         self.only_bad = QCheckBox("Warnings && alarms only")
         self.only_bad.setChecked(True)
         bar.addWidget(self.only_bad)
-        bar.addStretch(1)
-        self.summary = QLabel()
+        from hums.ui.widgets.panel_host import ElidedLabel
+        self.summary = ElidedLabel()
         self.summary.setProperty("muted", True)
-        bar.addWidget(self.summary)
+        self.summary.setAlignment(Qt.AlignRight)
+        bar.addWidget(self.summary, 1)
         lay.addLayout(bar)
         self.table = QTableWidget(0, len(self.COLS))
         self.table.setHorizontalHeaderLabels(self.COLS)
@@ -69,6 +72,17 @@ class EventsPanel(QWidget):
         hh.setStretchLastSection(True)
         self.table.cellDoubleClicked.connect(self._jump)
         lay.addWidget(self.table)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        # narrow panel (e.g. docked at the side): icon-only buttons, short labels – never squashed text
+        w = self.width()
+        from hums.ui.widgets.panel_host import RButton
+        for b in self.findChildren(RButton):
+            b.set_compact(w < 700)
+        self.only_bad.setText("Warnings && alarms only" if w >= 560 else "Alarms only")
+        self.only_bad.setToolTip("Show only warning and alarm events (and their clearing)")
+        self.summary.setVisible(w >= 420)
 
     def add(self, ev: dict):
         """ev: t, sub_id, sub, source, severity(Severity), prev, value, unit, message"""
@@ -169,13 +183,17 @@ class SimulatorPanel(QWidget):
             self.sliders[k] = s
         lay.addLayout(grid)
         h = QHBoxLayout()
-        self.ramp = QCheckBox("Auto-ramp bearing fault over")
+        self.ramp = QCheckBox("Auto-ramp bearing fault")
+        lay.addWidget(self.ramp)
         self.ramp_min = QDoubleSpinBox()
         self.ramp_min.setRange(0.5, 600)
         self.ramp_min.setValue(5)
         self.ramp_min.setSuffix(" min")
-        h.addWidget(self.ramp)
+        self.ramp_min.setMaximumWidth(140)
+        h.setContentsMargins(24, 0, 0, 0)
+        h.addWidget(QLabel("over"))
         h.addWidget(self.ramp_min)
+        h.addStretch(1)
         lay.addLayout(h)
         tip = QLabel("Auto-ramp grows the bearing defect exponentially – watch the RUL estimate converge.")
         tip.setWordWrap(True)
@@ -184,6 +202,7 @@ class SimulatorPanel(QWidget):
         rpm = QHBoxLayout()
         rpm.addWidget(QLabel("Shaft speed"))
         self.rpm = QDoubleSpinBox()
+        self.rpm.setMaximumWidth(150)
         self.rpm.setRange(0, 30000)
         self.rpm.setDecimals(0)
         self.rpm.setSuffix(" rpm")
