@@ -1,0 +1,84 @@
+# HUMS Bench: user guide
+
+## Window layout
+
+* **Header**: logo, project name, **Online / Offline** switch, **Start/Stop** (F5),
+  **Record** (F6), overall asset status and clock.
+* **Overview tab**: KPI tiles (asset health, active alarms, warnings, data time, source), the
+  asset picture with live status markers, and one *at-a-glance* card per subcomponent showing
+  its worst issues, key indicators with sparklines, and model outputs. Click any marker or card
+  to open the subcomponent.
+* **Subcomponent tabs**: the coloured dot on each tab shows its status. The ⚙ on a tab lets you
+  configure, duplicate or remove it. Drag tabs to reorder them. **＋** (top right) adds one.
+* **Docks** (View menu): *Channels*, *Events / alarms*, *Simulator*. Docks can be moved,
+  floated or tabbed. The layout is saved with the project.
+
+## Building a monitoring configuration
+
+1. **Hardware** (*Edit ▸ Hardware & acquisition*): choose *Simulated* or *NI-DAQmx*, then
+   define task groups (one sample clock each), for example:
+   * *Dynamic*: NI 9234, 25 600 S/s, accelerometers and dynamic pressure
+   * *Process*: NI 9203/9215, 100–1000 S/s, 4–20 mA pressure, speed
+   * *Thermal*: NI 9213, 10 S/s, thermocouples
+2. **Channels** (*Channels dock ▸ Add channel*): name, task group, physical channel
+   (`cDAQ1Mod1/ai0`, `PXI1Slot2/ai3`…), measurement type, units and DAQmx settings. For 4–20 mA
+   transmitters use *Set from 4–20 mA range* to compute the scaling.
+3. **Subcomponents** (**＋** next to the tabs): give it a name, tick its channels, and choose a
+   speed channel (rpm) or a nominal speed. Speed is needed for order-based indicators and
+   bearing defect frequencies.
+4. **Indicators** (tab ▸ **＋ Indicator**): pick a type from the categorised list (hover for an
+   explanation), tick channels in order, set parameters, analysis window, threshold direction
+   and warning/alarm levels. **Test on live data** shows the current value so you can choose
+   sensible thresholds.
+5. **Models** (tab ▸ **＋ Model**): pick a model, tick raw channels and/or indicator features,
+   then set parameters and thresholds. See `MODEL_INTEGRATION.md` to add your own.
+6. **Asset picture** (Overview ▸ *Asset image…*) and **Arrange markers**.
+7. **Save** (Ctrl+S). Everything, including thresholds, plot settings, marker positions,
+   dock layout and usage-counter state, is stored in the `*.hums.json` file.
+
+## Online mode
+
+* **Start** runs acquisition; indicators are evaluated every *evaluation interval* (Project
+  settings, default 0.5 s); models run at their own *Run every* rate.
+* **Record** writes raw data, indicator values and events to HDF5 in the log directory (Project
+  settings). Files rotate after the configured number of minutes.
+* Changing channels or hardware while running restarts acquisition automatically.
+
+## Offline mode
+
+* Switch to **Offline** and open a log (or *File ▸ Open log*, Ctrl+L).
+* If the log's channels don't match the current project, you're offered the configuration
+  stored inside the log.
+* Use the playback bar to play or pause, rewind, scrub and change speed. All tabs, indicators
+  and models behave exactly as they do online.
+* **Analyse whole file** runs every indicator and model across the full recording and fills
+  the trend plots. This is useful for reviewing long tests or validating a new model against
+  run-to-failure data.
+
+## Investigating a problem
+
+1. The header pill, the tab dots and the overview markers turn amber (warning) or red (alarm).
+   Markers pulse.
+2. The overview card's headline names the offending indicators.
+3. Open the tab. In the indicator table, the coloured value shows which indicator is out of
+   limits. Click it to see its **trend** with the threshold lines; select several rows to
+   overlay them.
+4. Check the **waveform** and **spectrum**. Shaft-order cursors (1X…6X) help separate unbalance
+   (1X), misalignment (2X) and blade-pass or bearing tones.
+5. The **Events / alarms** dock lists every state change with time and value. Double-click a row
+   to jump to that subcomponent. *Acknowledge all* clears the "new" count, and *Export CSV*
+   saves the list for reports.
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| F5 | Start / stop (online) · play / pause (offline) |
+| F6 | Record on / off |
+| Ctrl+S / Ctrl+Shift+S | Save / save as |
+| Ctrl+O | Open project |
+| Ctrl+L | Open log |
+| Ctrl+T | Add subcomponent |
+| Ctrl+R | Reload plug-ins |
+| F1 | Model integration guide |
+| F11 | Full screen |

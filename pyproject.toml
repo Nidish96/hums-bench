@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hums-bench"
+version = "0.1.0"
+description = "Modular Health & Usage Monitoring System (HUMS) platform – PySide6 + NI-DAQmx"
+requires-python = ">=3.9"
+dependencies = ["PySide6>=6.5", "pyqtgraph>=0.13", "numpy>=1.24", "scipy>=1.10", "h5py>=3.8"]
+
+[project.optional-dependencies]
+daq = ["nidaqmx>=0.9"]
+ml = ["torch", "onnxruntime"]
+dev = ["pytest"]
+
+[project.scripts]
+hums = "hums.app:main"
+
+[tool.setuptools.packages.find]
+include = ["hums*"]
+
+[tool.setuptools.package-data]
+hums = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
