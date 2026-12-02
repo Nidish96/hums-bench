@@ -131,6 +131,7 @@ class MainWindow(QMainWindow):
         self.tabs.tabBar().tabMoved.connect(self._tab_moved)
         self.tabs.tabBar().setElideMode(Qt.ElideRight)
         self.tabs.tabBar().setUsesScrollButtons(True)
+        self.tabs.tabBar().setDrawBase(False)   # the document-mode base line is misaligned with the corner widget
         corner = QWidget()
         corner.setObjectName("TabCorner")
         cl = QHBoxLayout(corner)

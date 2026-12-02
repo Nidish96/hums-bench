@@ -140,7 +140,7 @@ QToolButton#PanelBtn:hover {{ background: {SURFACE_3}; }}
 
 /* "new subcomponent" button at the end of the tab bar */
 QWidget#TabCorner {{ background: transparent; }}
-QToolButton#TabAdd {{ background: {CHECKED}; color: {ACCENT_2}; border: 1px solid transparent; border-radius: 14px;
+QToolButton#TabAdd {{ background: {CHECKED}; color: {ACCENT_2}; border: 1px solid transparent; border-radius: 12px;
                       padding: 3px 12px 3px 8px; font-weight: 600; }}
 QToolButton#TabAdd:hover {{ background: {ACCENT}; color: white; }}
 QToolButton#TabAdd:pressed {{ background: {ACCENT_2}; color: white; }}
