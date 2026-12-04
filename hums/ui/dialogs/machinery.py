@@ -347,7 +347,7 @@ class SuggestDialog(QDialog):
         self.resize(1000, 620)
         lay = QVBoxLayout(self)
         l = QLabel("Based on the subcomponent type, its sensors and its bearings / gears. Hover an item for the "
-                   "reasoning. Items marked <b style='color:#5aa2ff'>baseline</b> have no universal limit – run the "
+                   f"reasoning. Items marked <b style='color:{theme.ACCENT_2}'>baseline</b> have no universal limit – run the "
                    "machine healthy and use <i>Baseline thresholds</i> afterwards.")
         l.setWordWrap(True)
         lay.addWidget(l)

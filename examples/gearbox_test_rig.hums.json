@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "Gearbox test rig (simulated)",
-  "description": "Motor (1500 rpm) → 23/67 single-stage gearbox → load.",
+  "description": "Motor (1500 rpm) \u2192 23/67 single-stage gearbox \u2192 load.",
   "asset_image": "",
   "hardware": {
     "backend": "simulated",
@@ -163,7 +163,7 @@
       "physical_channel": "cDAQ1Mod3/ai0",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -314,7 +314,7 @@
         0.22,
         0.5
       ],
-      "color": "#4ea1ff",
+      "color": "#2f9e8f",
       "kind": "motor",
       "bearings": [],
       "gears": [],
@@ -656,7 +656,7 @@
         0.55,
         0.5
       ],
-      "color": "#feca57",
+      "color": "#9a86cf",
       "kind": "gearbox",
       "bearings": [
         {

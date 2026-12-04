@@ -71,7 +71,7 @@ def demo_project() -> ProjectState:
         kind="compressor",
         bearings=[BearingConfig(name="Brg1", designation="6205-2RS", n_balls=9, ball_d=7.94, pitch_d=39.04,
                                 location="CMP_BRG1")],
-        name="Compressor", color="#4ea1ff", marker_pos=[0.36, 0.56],
+        name="Compressor", color="#2f9e8f", marker_pos=[0.36, 0.56],
         description="14-stage axial compressor, bearing #1 (front).",
         channels=["CMP_BRG1_ACC_X", "CMP_BRG1_ACC_Y", "CMP_P_IN", "CMP_P_OUT", "CMP_T_IN", "CMP_T_OUT", "SHAFT_SPEED"],
         speed_channel="SHAFT_SPEED",
@@ -97,7 +97,7 @@ def demo_project() -> ProjectState:
     )
     combustor = SubcomponentConfig(
         kind="combustor",
-        name="Combustor", color="#ff9f43", marker_pos=[0.535, 0.56],
+        name="Combustor", color="#cf7a39", marker_pos=[0.535, 0.56],
         description="Can-annular combustor (6 cans). Dynamic pressure + exhaust thermocouple pattern.",
         channels=["CMB_DYN_P"] + egts,
         plot=PlotConfig(channels=["CMB_DYN_P"], time_span_s=0.5, spectrum_max_hz=1000),
@@ -116,7 +116,7 @@ def demo_project() -> ProjectState:
         kind="turbine",
         bearings=[BearingConfig(name="Brg2", designation="6205-2RS", n_balls=9, ball_d=7.94, pitch_d=39.04,
                                 location="TRB_BRG2")],
-        name="Turbine", color="#ff6b81", marker_pos=[0.67, 0.56],
+        name="Turbine", color="#c74a43", marker_pos=[0.67, 0.56],
         description="3-stage power turbine, bearing #2 (rear).",
         channels=["TRB_BRG2_ACC_X", "TRB_BRG2_ACC_Y", "TRB_BRG2_T", "SHAFT_SPEED"] + egts,
         speed_channel="SHAFT_SPEED",
@@ -147,7 +147,7 @@ def demo_project() -> ProjectState:
         ],
     )
     gearbox = SubcomponentConfig(
-        name="Gearbox", kind="gearbox", color="#feca57", marker_pos=[0.87, 0.56],
+        name="Gearbox", kind="gearbox", color="#9a86cf", marker_pos=[0.87, 0.56],
         description="Single-stage reduction gearbox: turbine 29T pinion → 88T wheel → generator.",
         channels=["GBX_ACC", "SHAFT_SPEED"], speed_channel="SHAFT_SPEED",
         gears=[GearStageConfig(name="Stage 1", z_in=29, z_out=88, shaft_ratio=1.0)],
@@ -167,7 +167,7 @@ def demo_project() -> ProjectState:
     )
     lube = SubcomponentConfig(
         kind="lube",
-        name="Lube & Usage", color="#2ed573", marker_pos=[0.156, 0.83],
+        name="Lube & Usage", color="#4a9e6b", marker_pos=[0.156, 0.83],
         description="Lube-oil system health and usage (life) counters.",
         channels=["LUBE_P", "LUBE_T", "SHAFT_SPEED", "EGT_3"],
         plot=PlotConfig(channels=["LUBE_P", "SHAFT_SPEED"], time_span_s=30.0, spectrum_max_hz=0),
@@ -224,11 +224,11 @@ def gearbox_rig_project() -> ProjectState:
                      description="Motor (1500 rpm) → 23/67 single-stage gearbox → load.",
                      asset_image="", hardware=HardwareConfig(backend="simulated", groups=[dyn, proc, th], sim_rpm=1500.0),
                      channels=chans)
-    motor = SubcomponentConfig(name="Motor", kind="motor", color="#4ea1ff", marker_pos=[0.22, 0.5],
+    motor = SubcomponentConfig(name="Motor", kind="motor", color="#2f9e8f", marker_pos=[0.22, 0.5],
                                channels=["MOTOR_DE_ACC", "TACHO"], speed_channel="TACHO",
                                plot=PlotConfig(channels=["MOTOR_DE_ACC"], time_span_s=0.2, spectrum_max_hz=500))
     gbx = SubcomponentConfig(
-        name="Gearbox", kind="gearbox", color="#feca57", marker_pos=[0.55, 0.5],
+        name="Gearbox", kind="gearbox", color="#9a86cf", marker_pos=[0.55, 0.5],
         description="Single-stage spur gearbox, 23T pinion on the input shaft, 67T wheel.",
         channels=["GBX_IN_ACC", "GBX_OUT_ACC", "GBX_OIL_T", "TACHO"], speed_channel="TACHO",
         gears=[GearStageConfig(name="Stage 1", z_in=23, z_out=67)],

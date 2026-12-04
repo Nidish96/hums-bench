@@ -4,6 +4,33 @@ A modular **Health & Usage Monitoring System** platform for engineering assets
 (compressors, combustors, turbines, gearboxes, bearings, lube systems…), built with
 **PySide6**, **pyqtgraph** and **NI-DAQmx**. Developed at IIT Madras.
 
+> **This build carries a full, high-profile visual redesign** — a cohesive **green ↔ cream**
+> light/dark theme, bundled Inter + IBM Plex Mono typography, a clean stroke-icon set and a theme-adaptive
+> asset schematic, applied consistently across every tab, dialog, plot and table. The underlying
+> functionality is unchanged. See **[DESIGN.md](DESIGN.md)** for the design system.
+
+![Overview — dark](screenshots/01_overview_dark.png)
+
+| Overview (cream) | Subcomponent analysis |
+|---|---|
+| ![Overview light](screenshots/02_overview_light.png) | ![Subcomponent](screenshots/03_subcomponent_dark.png) |
+
+| Add indicator | Add model |
+|---|---|
+| ![Add indicator](screenshots/04_add_indicator.png) | ![Add model](screenshots/05_add_model.png) |
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+python run_hums.py                       # opens the welcome screen
+python run_hums.py examples/demo_gas_turbine.hums.json --start   # straight into the running demo
+```
+
+Switch light / dark with the ☀ / ☾ button in the header (or **Ctrl+Shift+L**). Everything,
+including the plots and the asset schematic, re-themes live. No internet access is required and
+the fonts are bundled, so the look is identical on every machine.
+
 * **Setup wizard**: a guided setup from hardware to sensors, subcomponents, bearings &
   gears, recommended indicators, and the asset picture & logging.
   👉 **[Setup tutorial](docs/SETUP_TUTORIAL.md)**

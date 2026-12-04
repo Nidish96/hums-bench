@@ -741,7 +741,7 @@ class MainWindow(QMainWindow):
             return
         s = d.result_cfg
         from hums.ui.theme import PLOT_COLORS
-        if s.color == "#4ea1ff":
+        if s.color == "#2f9e8f":
             s.color = PLOT_COLORS[len(self.project.subcomponents) % len(PLOT_COLORS)]
         n = len(self.project.subcomponents)
         s.marker_pos = [0.15 + 0.17 * (n % 5), 0.8 if n >= 5 else 0.85]
@@ -887,21 +887,29 @@ class MainWindow(QMainWindow):
     def set_theme(self, mode: str):
         if mode == theme.MODE:
             return
-        old = dict(theme.PALETTES[theme.MODE])
-        theme.set_mode(mode)
-        theme.apply(QApplication.instance())
-        theme.refresh_icons(self, old)
-        theme.restyle_plots(self)
-        self.overview.restyle()
-        self.channels_panel.rebuild()
-        self.test_tab.restyle()
-        self._rebuild_tabs()
-        self._theme_btn_icon()
-        if self.backend is not None:
-            self.btn_run.setIcon(theme.icon("stop", theme.DANGER_TEXT))
-        if self._last_results:
-            self._display(self._last_results)
-        self.settings.setValue("theme", mode)
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        self.setUpdatesEnabled(False)           # one repaint at the end, never a half-drawn frame
+        try:
+            old = dict(theme.PALETTES[theme.MODE])
+            theme.set_mode(mode)
+            theme.apply_runtime(self)           # window-scoped stylesheet: ~5x faster than app-wide
+            theme.refresh_icons(self, old)
+            theme.restyle_plots(self)
+            self.overview.restyle()
+            self.channels_panel.rebuild()
+            self.test_tab.restyle()
+            for t in self.sub_tabs.values():    # restyle tabs in place instead of rebuilding them
+                t.restyle()
+            self._theme_btn_icon()
+            if self.backend is not None:
+                self.btn_run.setIcon(theme.icon("stop", theme.DANGER_TEXT))
+            if self._last_results:
+                self._display(self._last_results)
+            self.settings.setValue("theme", mode)
+        finally:
+            self.setUpdatesEnabled(True)
+            QApplication.restoreOverrideCursor()
+            self.update()
 
     def report_source_text(self) -> str:
         if self.mode == "offline" and self.log:

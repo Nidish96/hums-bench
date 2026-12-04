@@ -232,7 +232,9 @@ class TestDataTab(QWidget):
         self.overview.setMouseEnabled(x=True, y=False)
         self.ov_fill = None
         self.ov_curves: List = []
-        self.region = pg.LinearRegionItem([0, 1], brush=pg.mkBrush(61, 139, 253, 50))
+        _rc = QColor(theme.ACCENT)
+        self.region = pg.LinearRegionItem([0, 1], brush=pg.mkBrush(_rc.red(), _rc.green(), _rc.blue(), 55),
+                                          pen=pg.mkPen(theme.ACCENT, width=1.5))
         self.region.setZValue(10)
         self.region.sigRegionChanged.connect(lambda: self._upd.start())
         self.overview.addItem(self.region)

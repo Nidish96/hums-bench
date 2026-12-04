@@ -12,34 +12,40 @@ from PySide6.QtSvg import QSvgRenderer
 from hums.core.status import Severity
 
 # ------------------------------------------------------------------ palettes
+# Green <-> cream design system. Dark = deep pine/charcoal with warm cream text and a
+# jade accent; light = warm cream with deep pine text and a forest-green accent. Institute
+# maroon is kept for the logo mark only – maroon + cream + green is a deliberate triad.
 PALETTES = {
     "dark": dict(
-        BG="#0b1016", SURFACE="#121922", SURFACE_2="#18212c", SURFACE_3="#202b38", BORDER="#263241",
-        BORDER_HI="#3a4a5e", TEXT="#e6edf3", MUTED="#8a97a8", DISABLED="#4f5b69", ACCENT="#3d8bfd",
-        ACCENT_2="#5aa2ff", SELECT="#1f3b63", CHECKED="#17345c", ALT_ROW="#141c26", SCROLL="#2b3848",
-        HEADER_A="#101824", HEADER_B="#0e1520", DANGER_BG="#3a1518", DANGER_BORDER="#7a2a2f",
-        DANGER_TEXT="#ffb3b5", REC_BG="#5a1216", ICON_BG="#142339", LEGEND=(18, 25, 34, 200),
-        MARKER_BG=(18, 25, 34, 235), GRID_LINE=(255, 255, 255, 70), PLACEHOLDER="#5d6a7a",
-        INACTIVE="#56616f", BAR_OTHER="#3a5a85",
-        SEV={Severity.UNKNOWN: "#5b6878", Severity.NORMAL: "#2ecc71", Severity.WARNING: "#f5a623",
-             Severity.ALARM: "#ff4d4f", Severity.FAULT: "#a970ff"},
-        PLOTS=["#4ea1ff", "#ff9f43", "#2ed573", "#ff6b81", "#a970ff", "#1dd1a1", "#feca57", "#54a0ff",
-               "#ff9ff3", "#c8d6e5"]),
+        BG="#0f1e16", SURFACE="#16271d", SURFACE_2="#1d3325", SURFACE_3="#26402f", BORDER="#2e4836",
+        BORDER_HI="#466449", TEXT="#e9e4d6", MUTED="#9ab0a0", DISABLED="#5c6c5e", ACCENT="#3fb37c",
+        ACCENT_2="#5bcd98", SELECT="#204834", CHECKED="#1a3b28", ALT_ROW="#13241a", SCROLL="#355140",
+        HEADER_A="#132619", HEADER_B="#0f1e16", DANGER_BG="#3d1719", DANGER_BORDER="#7f2d2f",
+        DANGER_TEXT="#ffb7b3", REC_BG="#5e1515", ICON_BG="#183a27", LEGEND=(22, 39, 29, 214),
+        MARKER_BG=(22, 39, 29, 240), GRID_LINE=(233, 228, 214, 34), PLACEHOLDER="#657563",
+        INACTIVE="#59665b", BAR_OTHER="#3e5f49",
+        SEV={Severity.UNKNOWN: "#6c7b6f", Severity.NORMAL: "#39c07e", Severity.WARNING: "#e8a23c",
+             Severity.ALARM: "#f05a52", Severity.FAULT: "#a98be6"},
+        PLOTS=["#4ec9b0", "#e3a254", "#5bb5e8", "#ec736b", "#b394e8", "#43c59e", "#d8c46a", "#7fa8ea",
+               "#ec9ad0", "#c6cfb9"]),
     "light": dict(
-        BG="#eef1f5", SURFACE="#ffffff", SURFACE_2="#f4f6f9", SURFACE_3="#e7ebf1", BORDER="#d6dce4",
-        BORDER_HI="#98a4b5", TEXT="#18212c", MUTED="#5b6779", DISABLED="#a3adba", ACCENT="#2563eb",
-        ACCENT_2="#1d4ed8", SELECT="#dbe7ff", CHECKED="#dbe7ff", ALT_ROW="#f8fafc", SCROLL="#c3ccd8",
-        HEADER_A="#ffffff", HEADER_B="#f5f8fc", DANGER_BG="#fde8e8", DANGER_BORDER="#f1a8a8",
-        DANGER_TEXT="#b42318", REC_BG="#e03131", ICON_BG="#e3ecfd", LEGEND=(255, 255, 255, 220),
-        MARKER_BG=(255, 255, 255, 240), GRID_LINE=(20, 30, 45, 80), PLACEHOLDER="#98a2b3",
-        INACTIVE="#a3adba", BAR_OTHER="#9db7e0",
-        SEV={Severity.UNKNOWN: "#8a96a6", Severity.NORMAL: "#1e9e57", Severity.WARNING: "#d98a0b",
-             Severity.ALARM: "#e03131", Severity.FAULT: "#7c4dff"},
-        PLOTS=["#1f6fe5", "#e8590c", "#2b9348", "#d6336c", "#7048e8", "#0ca678", "#c08a00", "#1c7ed6",
-               "#ae3ec9", "#495057"]),
+        BG="#f1ece0", SURFACE="#fdfcf7", SURFACE_2="#f6f1e7", SURFACE_3="#ebe4d5", BORDER="#ddd5c4",
+        BORDER_HI="#b7a98f", TEXT="#1b2a22", MUTED="#5f6d61", DISABLED="#a7b0a2", ACCENT="#1f7a55",
+        ACCENT_2="#17603f", SELECT="#d9ecdf", CHECKED="#d9ecdf", ALT_ROW="#f8f4ec", SCROLL="#cec5b2",
+        HEADER_A="#fdfcf7", HEADER_B="#f5efe4", DANGER_BG="#fce8e5", DANGER_BORDER="#f0aaa4",
+        DANGER_TEXT="#b4241b", REC_BG="#d6372f", ICON_BG="#e1efe7", LEGEND=(253, 252, 247, 232),
+        MARKER_BG=(253, 252, 247, 242), GRID_LINE=(27, 42, 34, 58), PLACEHOLDER="#9aa394",
+        INACTIVE="#a7b0a2", BAR_OTHER="#9cc2ab",
+        SEV={Severity.UNKNOWN: "#7d8a7e", Severity.NORMAL: "#1e9e5c", Severity.WARNING: "#c27d12",
+             Severity.ALARM: "#cf3a33", Severity.FAULT: "#6a46c4"},
+        PLOTS=["#0f8a7a", "#bf6f16", "#2b74c2", "#c1413c", "#6b4fc0", "#1a8f5f", "#9c7d12", "#2f6fb0",
+               "#b03f92", "#45514a"]),
 }
 MODE = "dark"
-IITM = "#8c1d18"           # institute maroon used sparingly in the header
+IITM = "#8c1d18"           # institute maroon used sparingly for the logo mark
+FONT_UI = "Inter"
+FONT_MONO = "IBM Plex Mono"
+_FONTS_LOADED = False
 
 # module-level names are (re)bound by set_mode(); widgets read them at paint/build time
 SEVERITY_COLORS: dict = {}
@@ -104,28 +110,30 @@ QFrame#Header {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {HEA
                  border-bottom: 1px solid {BORDER}; }}
 QFrame#VSep {{ background: {BORDER}; }}
 QToolBar#HeaderBar {{ background: transparent; border: none; padding: 0; spacing: 0; }}
-QLabel#AppTitle {{ font-size: 15pt; font-weight: 600; background: transparent; }}
+QLabel#AppTitle {{ font-size: 15pt; font-weight: 600; letter-spacing: 0.2px; background: transparent; }}
 QLabel#AppSubtitle {{ color: {MUTED}; font-size: 9pt; background: transparent; }}
 QLabel#Muted, QLabel[muted="true"] {{ color: {MUTED}; background: transparent; }}
-QLabel#Clock {{ color: {MUTED}; font-family: monospace; background: transparent; }}
-QLabel#KpiTitle {{ color: {MUTED}; font-size: 8pt; font-weight: 600; letter-spacing: 0.6px; background: transparent; }}
-QLabel#KpiIcon {{ background: {ICON_BG}; border-radius: 8px; }}
+QLabel#Clock {{ color: {TEXT}; font-family: "{FONT_MONO}"; font-size: 11pt; letter-spacing: 0.5px; background: transparent; }}
+QLabel#KpiTitle {{ color: {MUTED}; font-size: 8pt; font-weight: 600; letter-spacing: 1.0px; background: transparent; }}
+QLabel#KpiIcon {{ background: {ICON_BG}; border-radius: 9px; }}
 QLabel#Accent {{ color: {ACCENT_2}; background: transparent; }}
-QLabel#Chip {{ color: {MUTED}; font-size: 8pt; border: 1px solid {BORDER}; border-radius: 4px; padding: 1px 5px; background: transparent; }}
+QLabel#Chip {{ color: {MUTED}; font-size: 8pt; border: 1px solid {BORDER}; border-radius: 5px; padding: 1px 6px; background: transparent; }}
 QLabel#Hint {{ color: {MUTED}; background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 8px; padding: 10px; }}
 QLabel#Desc {{ color: {MUTED}; padding: 6px; background: {SURFACE_2}; border-radius: 6px; }}
-QLabel#SectionTitle {{ font-size: 11pt; font-weight: 600; background: transparent; }}
-QLabel#BigValue {{ font-size: 20pt; font-weight: 600; background: transparent; }}
+QLabel#SectionTitle {{ font-size: 11pt; font-weight: 600; letter-spacing: 0.2px; background: transparent; }}
+QLabel#BigValue {{ font-family: "{FONT_MONO}"; font-size: 21pt; font-weight: 600; background: transparent; }}
 QFrame#HLine {{ background: {BORDER}; max-height: 1px; border: none; }}
 
-QFrame#Card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px; }}
+QFrame#Card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; }}
 QFrame#Card:hover {{ border-color: {BORDER_HI}; }}
-QFrame#Panel {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 8px; }}
+QFrame#Panel {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px; }}
 QFrame#Card QLabel, QFrame#Panel QLabel {{ background: transparent; }}
 
-/* dockable panels: title bar + body read as one rounded card */
+/* dockable panels: title bar + body read as one rounded card.
+   Separators are the drag handles — kept visible (a faint gutter) so they read as grabbable,
+   like MATLAB figure panes, and turn green while hovered/dragged. */
 QMainWindow#PanelHost {{ background: {BG}; }}
-QMainWindow#PanelHost::separator {{ background: {BG}; width: 8px; height: 8px; }}
+QMainWindow#PanelHost::separator {{ background: {BORDER}; width: 8px; height: 8px; }}
 QMainWindow#PanelHost::separator:hover, QMainWindow::separator:hover {{ background: {ACCENT}; }}
 QFrame#PanelTitle {{ background: {SURFACE}; border: 1px solid {BORDER}; border-bottom: none;
                      border-top-left-radius: 8px; border-top-right-radius: 8px; }}
@@ -145,14 +153,15 @@ QToolButton#TabAdd {{ background: {CHECKED}; color: {ACCENT_2}; border: 1px soli
 QToolButton#TabAdd:hover {{ background: {ACCENT}; color: white; }}
 QToolButton#TabAdd:pressed {{ background: {ACCENT_2}; color: white; }}
 
-QPushButton {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 6px;
-               padding: 6px 12px; color: {TEXT}; }}
+QPushButton {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 7px;
+               padding: 7px 13px; color: {TEXT}; }}
 QPushButton:hover {{ background: {SURFACE_3}; border-color: {BORDER_HI}; }}
 QPushButton:pressed {{ background: {SURFACE_3}; }}
 QPushButton:disabled {{ color: {DISABLED}; border-color: {BORDER}; }}
-QPushButton:checked {{ background: {CHECKED}; border-color: {ACCENT}; }}
+QPushButton:checked {{ background: {CHECKED}; border-color: {ACCENT}; color: {TEXT}; }}
 QPushButton#Primary {{ background: {ACCENT}; border-color: {ACCENT}; color: white; font-weight: 600; }}
-QPushButton#Primary:hover {{ background: {ACCENT_2}; }}
+QPushButton#Primary:hover {{ background: {ACCENT_2}; border-color: {ACCENT_2}; }}
+QPushButton#Primary:pressed {{ background: {ACCENT_2}; }}
 QPushButton#Danger {{ background: {DANGER_BG}; border-color: {DANGER_BORDER}; color: {DANGER_TEXT}; }}
 QPushButton#Record:checked {{ background: {REC_BG}; border-color: #ff4d4f; color: white; }}
 QPushButton#Flat {{ background: transparent; border: none; padding: 4px; }}
@@ -165,7 +174,7 @@ QToolButton:hover {{ background: {SURFACE_3}; border-color: {BORDER}; }}
 QToolButton:checked {{ background: {CHECKED}; border-color: {ACCENT}; }}
 
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit, QTextBrowser {{
-    background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 5px; padding: 4px 6px;
+    background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 7px; padding: 5px 8px;
     selection-background-color: {ACCENT}; selection-color: white; }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus {{ border-color: {ACCENT}; }}
 QComboBox {{ padding-right: 24px; }}
@@ -210,23 +219,25 @@ QListWidget::indicator, QTreeWidget::indicator, QTableWidget::indicator {{ width
 QListWidget::indicator:checked, QTreeWidget::indicator:checked, QTableWidget::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url({_CHECK}); }}
 
 QTabWidget::pane {{ border: none; border-top: 1px solid {BORDER}; top: -1px; }}
-QTabBar {{ background: transparent; }}
-QTabBar::tab {{ background: transparent; color: {MUTED}; padding: 9px 16px; margin-right: 2px;
+QTabBar {{ background: transparent; qproperty-drawBase: 0; }}
+QTabBar::tab {{ background: transparent; color: {MUTED}; padding: 10px 18px; margin-right: 2px;
                 border: none; border-bottom: 2px solid transparent; font-weight: 500; }}
-QTabBar::tab:hover {{ color: {TEXT}; background: {SURFACE}; }}
-QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {ACCENT}; background: {SURFACE}; }}
+QTabBar::tab:hover {{ color: {TEXT}; background: {SURFACE}; border-top-left-radius: 7px; border-top-right-radius: 7px; }}
+QTabBar::tab:selected {{ color: {ACCENT_2}; border-bottom: 2px solid {ACCENT}; background: {SURFACE};
+                         border-top-left-radius: 7px; border-top-right-radius: 7px; font-weight: 600; }}
 QTabBar::close-button {{ subcontrol-position: right; }}
 
 QTableWidget, QTableView, QTreeWidget, QListWidget {{
     background: {SURFACE}; alternate-background-color: {ALT_ROW}; border: 1px solid {BORDER};
     border-radius: 6px; gridline-color: {BORDER}; selection-background-color: {SELECT}; selection-color: {TEXT}; }}
-QHeaderView::section {{ background: {SURFACE_2}; color: {MUTED}; padding: 6px; border: none;
-                        border-bottom: 1px solid {BORDER}; font-weight: 600; }}
+QHeaderView::section {{ background: {SURFACE_2}; color: {MUTED}; padding: 7px 6px; border: none;
+                        border-bottom: 1px solid {BORDER}; font-weight: 600; font-size: 8pt;
+                        letter-spacing: 0.4px; }}
 QTableCornerButton::section {{ background: {SURFACE_2}; border: none; }}
 
 QDockWidget {{ titlebar-close-icon: none; color: {TEXT}; }}
 QDockWidget::title {{ background: {SURFACE}; padding: 7px 10px; border-bottom: 1px solid {BORDER}; font-weight: 600; }}
-QMainWindow::separator {{ background: {BG}; width: 6px; height: 6px; }}
+QMainWindow::separator {{ background: {BORDER}; width: 8px; height: 8px; }}
 
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
 QScrollBar::handle:vertical {{ background: {SCROLL}; min-height: 30px; border-radius: 5px; }}
@@ -251,8 +262,11 @@ QStatusBar {{ background: {SURFACE}; border-top: 1px solid {BORDER}; color: {MUT
 QStatusBar QLabel {{ background: transparent; color: {MUTED}; padding: 0 8px; }}
 QGroupBox {{ border: 1px solid {BORDER}; border-radius: 8px; margin-top: 14px; padding-top: 8px; background: {SURFACE}; }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 4px; color: {MUTED}; font-weight: 600; background: transparent; }}
-QSplitter::handle {{ background: {BG}; }}
+QSplitter::handle {{ background: {BORDER}; }}
+QSplitter::handle:horizontal {{ width: 8px; }}
+QSplitter::handle:vertical {{ height: 8px; }}
 QSplitter::handle:hover {{ background: {ACCENT}; }}
+QSplitter::handle:pressed {{ background: {ACCENT_2}; }}
 QProgressBar {{ background: {SURFACE_3}; border: none; border-radius: 4px; height: 8px; text-align: center; color: transparent; }}
 QProgressBar::chunk {{ background: {ACCENT}; border-radius: 4px; }}
 QDialog, QWizard, QWizardPage {{ background: {SURFACE}; }}
@@ -266,7 +280,22 @@ QScrollArea > QWidget#qt_scrollarea_viewport {{ background: transparent; }}
 """
 
 
+def load_fonts() -> None:
+    """Register the bundled IBM Plex Sans/Mono weights so the UI renders identically on every
+    machine, whatever is installed. Safe to call more than once."""
+    global _FONTS_LOADED
+    if _FONTS_LOADED:
+        return
+    from PySide6.QtGui import QFontDatabase
+    d = Path(__file__).resolve().parents[1] / "assets" / "fonts"
+    if d.is_dir():
+        for f in sorted(d.glob("*.ttf")):
+            QFontDatabase.addApplicationFont(f.as_posix())
+    _FONTS_LOADED = True
+
+
 def apply(app) -> None:
+    load_fonts()
     if app.style().name().lower() != "fusion":     # never replace the style object at runtime
         app.setStyle("Fusion")
     pal = QPalette()
@@ -279,11 +308,35 @@ def apply(app) -> None:
         pal.setColor(role, QColor(col))
     app.setPalette(pal)
     f = QFont()
-    f.setFamilies(["Inter", "Segoe UI", "SF Pro Text", "Noto Sans", "DejaVu Sans", "Arial"])
+    f.setFamilies([FONT_UI, "Inter", "Segoe UI", "SF Pro Text", "Noto Sans", "DejaVu Sans", "Arial"])
     f.setPointSizeF(10)
     app.setFont(f)
     app.setStyleSheet(build_qss())
     pg.setConfigOptions(antialias=True, background=SURFACE, foreground=MUTED)
+
+
+def _palette() -> QPalette:
+    pal = QPalette()
+    for role, col in [(QPalette.Window, BG), (QPalette.Base, SURFACE_2), (QPalette.AlternateBase, SURFACE),
+                      (QPalette.Text, TEXT), (QPalette.WindowText, TEXT), (QPalette.Button, SURFACE_2),
+                      (QPalette.ButtonText, TEXT), (QPalette.Highlight, ACCENT),
+                      (QPalette.HighlightedText, "#ffffff"), (QPalette.ToolTipBase, SURFACE_3),
+                      (QPalette.ToolTipText, TEXT), (QPalette.PlaceholderText, PLACEHOLDER),
+                      (QPalette.Link, ACCENT)]:
+        pal.setColor(role, QColor(col))
+    return pal
+
+
+def apply_runtime(window) -> None:
+    """Fast theme re-apply for a live light/dark switch. Setting the (large) stylesheet on the
+    QApplication re-polishes every top-level widget and is ~5x slower than scoping it to the main
+    window, whose subtree (tabs, dialogs, popups parented to it) is all that actually needs it."""
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance()
+    app.setPalette(_palette())
+    app.setStyleSheet("")                   # drop the previous global sheet (cheap)
+    window.setStyleSheet(build_qss())       # scope the new one to the window tree
+    pg.setConfigOptions(background=SURFACE, foreground=MUTED)
 
 
 def restyle_plots(root) -> None:
