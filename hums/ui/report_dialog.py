@@ -55,7 +55,7 @@ def render_trend(t, v, label, unit, warn, alarm, direction, t0, t1, width=560, h
     it.setTitle(f"<span style='color:#18212c; font-size:12pt'><b>{label}</b> [{unit}]</span>" if unit else
                 f"<span style='color:#18212c; font-size:12pt'><b>{label}</b></span>")
     theme.no_si_prefix(it)
-    pw.plot(t[m], v[m], pen=pg.mkPen("#1f6fe5", width=2))
+    pw.plot(t[m], v[m], pen=pg.mkPen("#1f7a55", width=2))
     lc = {Severity.WARNING: "#d98a0b", Severity.ALARM: "#e03131"}
     if direction != "none" and (warn is not None or alarm is not None):
         leg = it.addLegend(offset=(-6, 4), labelTextColor="#5b6779", brush=pg.mkBrush(255, 255, 255, 220))

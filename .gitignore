@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 *.egg-info/
 .venv/
+venv/
 logs/*.h5
 !logs/.gitkeep
 .pytest_cache/

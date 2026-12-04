@@ -178,7 +178,7 @@ class SubcomponentConfig:
     speed_channel: str = ""            # optional tach channel in RPM
     nominal_rpm: float = 0.0           # used when no speed channel
     marker_pos: List[float] = field(default_factory=lambda: [0.5, 0.5])  # normalised on asset image
-    color: str = "#4ea1ff"
+    color: str = "#2f9e8f"
     kind: str = "generic"              # see SUBCOMPONENT_KINDS (drives indicator suggestions)
     bearings: List[BearingConfig] = field(default_factory=list)
     gears: List[GearStageConfig] = field(default_factory=list)

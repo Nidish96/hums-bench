@@ -598,6 +598,31 @@ class SubcomponentTab(QWidget):
             self.actions_btn.setVisible(narrow)
         self.rpm_lbl.setVisible(width >= 760)
 
+    def restyle(self):
+        """Re-apply theme colours in place (called on a light/dark switch) instead of rebuilding
+        the whole tab. Window-level restyle handles the QSS, axes and legends; here we re-colour
+        the persistent plot curves, the spectrum markers and the asset picture."""
+        import pyqtgraph as pg
+        pc = theme.PLOT_COLORS
+        for i, cur in enumerate(getattr(self, "_wf_curves", {}).values()):
+            cur.setPen(pg.mkPen(pc[i % len(pc)], width=1.2))
+        for i, cur in enumerate(getattr(self, "_sp_curves", {}).values()):
+            cur.setPen(pg.mkPen(pc[i % len(pc)], width=1.2))
+        self._marker_style = {
+            "shaft": (QColor(*theme.GRID_LINE), theme.MUTED, 0.93),
+            "bearing": (_alpha(pc[1], 160), pc[1], 0.80),
+            "gear": (_alpha(pc[6], 180), pc[6], 0.67),
+            "sideband": (_alpha(pc[6], 80), theme.MUTED, 0.55),
+        }
+        for ln in getattr(self, "_order_lines", []):
+            ln.setPen(pg.mkPen(QColor(*theme.GRID_LINE), width=1, style=Qt.DashLine))
+        for lg in (getattr(self, "wf_legend", None), getattr(self, "tr_legend", None)):
+            if lg is not None:
+                lg.setBrush(theme.legend_brush())
+                lg.setLabelTextColor(theme.MUTED)
+        if hasattr(self, "pic_view"):
+            self.pic_view.restyle()
+
     # ================================================================== picture
     def _rebuild_picture(self):
         s = self.sub

@@ -654,7 +654,7 @@ class IndicatorsPage(_Page):
         lay.addWidget(self.tree, 1)
         lay.addWidget(_hint(
             "Thresholds shown are generic starting points (e.g. ISO 20816 velocity zones, kurtosis 4/6). "
-            "Items marked <b style='color:#5aa2ff'>baseline</b> have no universal limit – after running the machine "
+            f"Items marked <b style='color:{theme.ACCENT_2}'>baseline</b> have no universal limit – after running the machine "
             "in a known-good state, open the tab and click <b>Baseline</b> to derive limits from its own "
             "statistics. <b>Models</b> (your LSTM/CNN) are added from each tab with <b>＋ Model</b>."))
 

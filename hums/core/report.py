@@ -226,8 +226,8 @@ def build_html(d: ReportData, images: Optional[Dict[str, bytes]] = None, embed: 
     p = d.project
     H = []
     H.append("""<html><head><meta charset='utf-8'><style>
-body { font-family: 'Segoe UI', Arial, sans-serif; color: #18212c; font-size: 10pt; }
-h1 { font-size: 20pt; margin: 0; } h2 { font-size: 14pt; color: #1d4ed8; border-bottom: 1px solid #d6dce4; margin-top: 18px; }
+body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #18212c; font-size: 10pt; }
+h1 { font-size: 20pt; margin: 0; } h2 { font-size: 14pt; color: #1f7a55; border-bottom: 1px solid #d6dce4; margin-top: 18px; }
 h3 { font-size: 12pt; margin-bottom: 4px; }
 table.t { border-collapse: collapse; width: 100%; } table.t th { background: #eef1f5; color: #5b6779; text-align: left; padding: 4px; font-size: 9pt; }
 table.t td { padding: 3px 4px; border-bottom: 1px solid #e7ebf1; font-size: 9pt; }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "Demo gas turbine (simulated)",
-  "description": "Single-shaft industrial gas turbine – demo configuration using the simulator.",
+  "description": "Single-shaft industrial gas turbine \u2013 demo configuration using the simulator.",
   "asset_image": "",
   "hardware": {
     "backend": "simulated",
@@ -317,7 +317,7 @@
       "physical_channel": "cDAQ1Mod5/ai0",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -343,7 +343,7 @@
       "physical_channel": "cDAQ1Mod5/ai1",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -371,7 +371,7 @@
       "physical_channel": "cDAQ1Mod5/ai2",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -398,7 +398,7 @@
       "physical_channel": "cDAQ1Mod5/ai3",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -425,7 +425,7 @@
       "physical_channel": "cDAQ1Mod5/ai4",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -454,7 +454,7 @@
       "physical_channel": "cDAQ1Mod5/ai5",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -481,7 +481,7 @@
       "physical_channel": "cDAQ1Mod5/ai6",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -508,7 +508,7 @@
       "physical_channel": "cDAQ1Mod5/ai7",
       "kind": "thermocouple",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -535,7 +535,7 @@
       "physical_channel": "cDAQ1Mod6/ai0",
       "kind": "rtd",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -563,7 +563,7 @@
       "physical_channel": "cDAQ1Mod6/ai1",
       "kind": "rtd",
       "sensor_class": "temperature",
-      "units": "°C",
+      "units": "\u00b0C",
       "description": "",
       "enabled": true,
       "min_val": 0,
@@ -738,7 +738,7 @@
         0.36,
         0.56
       ],
-      "color": "#4ea1ff",
+      "color": "#2f9e8f",
       "kind": "compressor",
       "bearings": [
         {
@@ -777,7 +777,7 @@
         {
           "id": "ind_de440b71",
           "type_id": "combustion_dynamics",
-          "label": "Dynamics 50–500 Hz",
+          "label": "Dynamics 50\u2013500 Hz",
           "channels": [
             "CMB_DYN_P"
           ],
@@ -864,7 +864,7 @@
         0.535,
         0.56
       ],
-      "color": "#ff9f43",
+      "color": "#cf7a39",
       "kind": "combustor",
       "bearings": [],
       "gears": [],
@@ -983,7 +983,7 @@
           ],
           "params": {
             "expr": "np.mean([np.mean(v) for v in (x0, x1, x2, x3, x4, x5)])",
-            "unit": "°C"
+            "unit": "\u00b0C"
           },
           "window_s": 5.0,
           "warn": 600.0,
@@ -1054,7 +1054,7 @@
         0.67,
         0.56
       ],
-      "color": "#ff6b81",
+      "color": "#c74a43",
       "kind": "turbine",
       "bearings": [
         {
@@ -1079,7 +1079,7 @@
     {
       "id": "sub_f9c32f45",
       "name": "Gearbox",
-      "description": "Single-stage reduction gearbox: turbine 29T pinion → 88T wheel → generator.",
+      "description": "Single-stage reduction gearbox: turbine 29T pinion \u2192 88T wheel \u2192 generator.",
       "channels": [
         "GBX_ACC",
         "SHAFT_SPEED"
@@ -1188,7 +1188,7 @@
         0.87,
         0.56
       ],
-      "color": "#feca57",
+      "color": "#9a86cf",
       "kind": "gearbox",
       "bearings": [],
       "gears": [
@@ -1306,7 +1306,7 @@
         {
           "id": "ind_719944cd",
           "type_id": "exceedance_time",
-          "label": "EGT₃ > 600 °C",
+          "label": "EGT\u2083 > 600 \u00b0C",
           "channels": [
             "EGT_3"
           ],
@@ -1338,7 +1338,7 @@
         0.156,
         0.83
       ],
-      "color": "#2ed573",
+      "color": "#4a9e6b",
       "kind": "lube",
       "bearings": [],
       "gears": [],
